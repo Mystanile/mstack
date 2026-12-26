@@ -36,7 +36,8 @@ class CheckQuotes(unittest.TestCase):
 
     def test_bad_quotes(self):
         for quote in ("a.py:3 | LIMIT = 6", "a.py:10 | LIMIT = 5", "none.py:1 | import os", "a.py:3 | )",
-                      "a.py:3 | ", "a.py:0 | )"):
+                      "a.py:3 | ", "a.py:0 | )", "a.py | LIMIT = 5",
+                      "a\0.py:1 | import os", "a" * 5000 + ":1 | import os"):
             code, out = self.check(f"> {quote}\n> a.py:1 | import os\n")
             self.assertEqual(code, 1, quote)
             self.assertIn("BAD QUOTE", out)

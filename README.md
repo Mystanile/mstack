@@ -72,7 +72,7 @@ It cannot separate a test from a fix in the same file, which is common in Rust.
 python3 skills/mstack/scripts/find_gaps.py src/price.py -- python3 -m unittest tests.test_price
 ```
 
-It breaks the code one small piece at a time, in a temporary copy, and lists each break that the tests do not notice. Without a file name, it checks only the lines that your branch changed. Each break is one test run, so give it a fast test command.
+It breaks the code one small piece at a time, in a temporary copy, and lists each break that the tests do not notice. Without a file name, it checks only the lines that your branch changed. Each break is one test run, so give it a fast test command. The broken code really runs, so do not use it on code that deletes files or reaches a live service, unless your tests use fakes for those parts.
 
 ### Are the quotes real?
 

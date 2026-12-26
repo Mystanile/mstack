@@ -21,7 +21,7 @@ A test that passes proves little until you know that it can fail.
 
 `python3 <this folder>/scripts/find_gaps.py [files] -- <fastest test command>`
 
-It breaks the code one piece at a time in a temporary copy, and lists every break that the tests miss. Without files, it checks the lines that the branch changed. Give the list to the tester and have it add a test for each gap that can change a result. The expected value must come from what the code is for, not from what it returns today. If the code itself looks wrong, that is a finding, not a test. Run it again, and say in the report which gaps are left and why.
+It breaks the code one piece at a time in a temporary copy, and lists every break that the tests miss. The broken code really runs, so do not use it on code that deletes files, spends money, or reaches a live service, unless the tests use fakes for those parts. Without files, it checks the lines that the branch changed. Give the list to the tester and have it add a test for each gap that can change a result. The expected value must come from what the code is for, not from what it returns today. If the code itself looks wrong, that is a finding, not a test. Run it again, and say in the report which gaps are left and why.
 
 Test what a user of the code can see: results, errors, saved data. Do not test private helpers or the order of internal calls.
 

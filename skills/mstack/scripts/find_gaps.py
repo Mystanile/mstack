@@ -5,6 +5,10 @@ Breaks the code one small piece at a time (takes out a statement, flips a compar
 number) and runs the tests. If they still pass, nothing checks that piece. All of this happens in a
 throwaway copy of the repo, so your files are not edited. Needs Python 3.9+ and git on macOS or Linux.
 
+WARNING: the broken code really runs. Do not use this on code that deletes files, spends money, or
+reaches a live service, unless the tests replace those parts with fakes. Installed packages
+(node_modules, virtual environments) are linked, not copied, so a test that writes there changes the originals.
+
   find_gaps.py [--base REF] [--copy PATH]... [FILE]... -- <test command>
   find_gaps.py src/price.py -- python3 -m unittest tests.test_price
   find_gaps.py -- npm test          checks only the lines that this branch changed
@@ -18,12 +22,14 @@ Exit 2: cannot tell (bad setup, or the tests fail before anything is broken).
 """
 import argparse
 import ast
+import io
 import os
 import re
 import signal
 import sys
 import tempfile
 import time
+import tokenize
 from pathlib import Path
 
 from prove_test import (TEST_PATH, SetupError, find_base, git, make_copy, paths, remove, run, survey,
@@ -31,9 +37,9 @@ from prove_test import (TEST_PATH, SetupError, find_base, git, make_copy, paths,
 
 CODE = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".c", ".h", ".cc", ".cpp", ".hpp", ".ino", ".cs",
         ".java", ".kt", ".swift", ".go", ".rs", ".rb", ".php", ".dart", ".lua", ".vue", ".svelte"}
-COMMENT = re.compile(r"\s*(//|/\*|\*|--|#(?!\[|\w))")
 CONTINUES = re.compile(r"\s*([)}\]{]|</|(end|else|elif|except|finally|catch|rescue|ensure)\b)")
-STRING = re.compile(r'"(?:\\.|[^"\\])*"' r"|'(?:\\.|[^'\\])*'" r"|`(?:\\.|[^`\\])*`")
+TEXT = r"""/\*.*?(?:\*/|\Z)|<!--.*?-->|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|"""
+LINE_COMMENT = {".rb": r"#[^\n]*", ".lua": r"--[^\n]*", ".php": r"(?://|#)[^\n]*"}
 FLIPS = {"===": "!==", "!==": "===", "==": "!=", "!=": "==", "<": "<=", "<=": "<", ">": ">=", ">=": ">",
          "&&": "||", "||": "&&", "and": "or", "or": "and", "+": "-", "-": "+",
          "true": "false", "false": "true", "True": "False", "False": "True"}
@@ -45,38 +51,48 @@ def indent(line):
     return len(line.expandtabs(4)) - len(line.expandtabs(4).lstrip())
 
 
+def hide_text(name, source):
+    """The lines of the source, with every character in a string or a comment turned into \\0."""
+    if not name.endswith(".py"):
+        pattern = TEXT + LINE_COMMENT.get(Path(name).suffix, r"//[^\n]*")
+        return re.sub(pattern, lambda m: re.sub(r"[^\n]", "\0", m[0]), source, flags=re.S).split("\n")
+    lines = source.split("\n")
+    for token in tokenize.generate_tokens(io.StringIO(source).readline):
+        if token.type == tokenize.COMMENT or "STRING" in tokenize.tok_name[token.type]:
+            (first, left), (last, right) = token.start, token.end
+            for i in range(first, last + 1):
+                line = lines[i - 1]
+                start, end = left if i == first else 0, right if i == last else len(line)
+                lines[i - 1] = line[:start] + "\0" * (end - start) + line[end:]
+    return lines
+
+
 def python_statements(source):
-    """Line ranges of statements, and the lines inside multi-line strings."""
-    spans, text = [], set()
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, (ast.Constant, ast.JoinedStr)) and node.end_lineno > node.lineno:
-            text.update(range(node.lineno - 1, node.end_lineno))
-        if isinstance(node, ast.stmt) and not isinstance(node, ast.Pass):
-            if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)):  # a docstring
-                spans.append((node.lineno - 1, node.end_lineno))
-    return spans, text
+    """Line ranges (first, end) of the statements, without docstrings."""
+    return {(node.lineno - 1, node.end_lineno) for node in ast.walk(ast.parse(source))
+            if isinstance(node, ast.stmt) and not isinstance(node, ast.Pass)
+            and not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))}
 
 
 def other_statements(lines):
     """The same for other languages, from indentation: a line, and everything under it."""
-    spans = []
+    spans = set()
     for first, line in enumerate(lines):
-        if not line.strip() or COMMENT.match(line) or CONTINUES.match(line):
+        if not line.strip() or line.lstrip().startswith("\0") or CONTINUES.match(line):
             continue
         last = first + 1
-        while last < len(lines) and (not lines[last].strip() or indent(lines[last]) > indent(line)
+        while last < len(lines) and (not lines[last].strip() or lines[last].lstrip().startswith("\0")
+                                     or indent(lines[last]) > indent(line)
                                      or indent(lines[last]) == indent(line) and CONTINUES.match(lines[last])):
             last += 1
-        while not lines[last - 1].strip():
+        while not lines[last - 1].strip(" \t\r\0"):
             last -= 1
-        spans.append((first, last))
-    return spans, {i for i, line in enumerate(lines) if COMMENT.match(line)}
+        spans.add((first, last))
+    return spans
 
 
-def flips(line):
-    """Every version of the line with one thing changed. Text in quotes and comments stays."""
-    code = STRING.sub(lambda m: "\0" * len(m[0]), line)
-    code = re.split(r"(?:^|\s)(?://|#)\s", code)[0]
+def flips(line, code):
+    """Every version of the line with one thing changed. `code` is the line without its text."""
     for m in FLIP.finditer(code):
         new = FLIPS.get(m[0]) or str(int(m[0]) + 1)
         yield line[:m.start()] + new + line[m.end():]
@@ -84,13 +100,14 @@ def flips(line):
 
 def breaks(name, source, wanted):
     """Yield (first line, last line, what changed, broken source, a flag to set if nobody notices)."""
-    lines = source.splitlines()
+    lines = source.split("\n")
+    code = hide_text(name, source)
     python = name.endswith(".py")
-    spans, text = python_statements(source) if python else other_statements(lines)
+    spans = python_statements(source) if python else other_statements(code)
     gone = set()  # lines in a piece that can go unnoticed: no point in breaking them further
 
     def build(first, last, new):
-        broken = "\n".join(lines[:first] + new + lines[last:]) + "\n"
+        broken = "\n".join(lines[:first] + new + lines[last:])
         if python:
             try:
                 compile(broken, name, "exec", dont_inherit=True)
@@ -98,14 +115,14 @@ def breaks(name, source, wanted):
                 return None
         return broken
 
-    for first, last in sorted(set(spans), key=lambda s: (s[0], -s[1])):
+    for first, last in sorted(spans, key=lambda s: (s[0], -s[1])):
         if not wanted.issuperset(range(first, last)) or first in gone:
             continue
         space = lines[first][:len(lines[first]) - len(lines[first].lstrip())]
         if broken := build(first, last, [space + "pass"] if python else []):
             yield first, last, "can be taken out: " + lines[first].strip(), broken, gone
-    for i in sorted(wanted - text):
-        for new in flips(lines[i]) if i < len(lines) else ():
+    for i in sorted(wanted):
+        for new in flips(lines[i], code[i]):
             if i not in gone and (broken := build(i, i + 1, [new])):
                 yield i, i + 1, "can become: " + new.strip(), broken, set()
 
@@ -154,16 +171,16 @@ def find(args, command):
                 raise SetupError(f"{rel} is a link to a file outside the repo")
             original = path.read_bytes()
             try:
-                source = original.decode()
-                every = set(range(len(source.splitlines())))
+                source = original.decode()  # not read_text, which would change CRLF line ends
+                every = set(range(source.count("\n") + 1))
                 for first, last, what, broken, gone in breaks(rel, source, every if wanted is None else wanted & every):
                     tried += 1
-                    path.write_text(broken)
+                    path.write_bytes(broken.encode())
                     if run(command, cwd, limit, show=False) == 0:
                         gaps += 1
                         gone.update(range(first, last))
                         print(f"GAP {rel}:{first + 1}{f'-{last}' if last > first + 1 else ''}  {what[:160]}", flush=True)
-            except (UnicodeDecodeError, SyntaxError) as e:
+            except (ValueError, SyntaxError, tokenize.TokenError) as e:
                 raise SetupError(f"cannot read {rel}: {e}")
             path.write_bytes(original)
         if tried and run(command, cwd, limit, show=False) != 0:
@@ -193,8 +210,8 @@ def main():
         return find(args, command)
     except KeyboardInterrupt:
         print("\nCANNOT TELL: stopped", file=sys.stderr)
-    except (SetupError, OSError) as e:  # a crash must never exit 1, because 1 is an answer
-        print(f"\nCANNOT TELL: {e}", file=sys.stderr)
+    except Exception as e:  # a crash must never exit 1, because 1 is an answer
+        print(f"\nCANNOT TELL: {e or type(e).__name__}", file=sys.stderr)
     return 2
 
 

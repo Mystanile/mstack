@@ -88,11 +88,27 @@ class FindGaps(unittest.TestCase):
         self.assertIn("GAP a.ino:4-7  can be taken out: if (x > 5)", out)
         self.assertNotIn("more than", out)
 
+    def test_text_is_not_code(self):
+        self.write(a__py='x = 5  #note 7 items\ny = f"""\n 1 < 2 {x} true\n"""\n',
+                   b__js="const x = `\nhi 7\n`;\n/* a\n1 < 2\n*/\nlet y = 'it is 5'; //7 of\n",
+                   c__cpp='#include <a.h>\nconst char* s = "a // 5"; int z = 3;\r\n')
+        self.commit()
+        for name, code_gaps in (("a.py", ["1  can become: x = 6  #note 7 items"]), ("b.js", []),
+                                ("c.cpp", ['2  can become: const char* s = "a // 5"; int z = 4;'])):
+            code, out = self.gaps(name, cmd=("true",))
+            found = [line.split(":", 1)[1] for line in out.splitlines() if "can become" in line]
+            self.assertEqual(found, [], out)  # the whole statement is a gap already
+            keep = ("grep", "-q", {"a.py": "^x = ", "b.js": "^const x", "c.cpp": "^const char"}[name], name)
+            out = self.gaps(name, cmd=keep)[1]
+            self.assertEqual([line.split(":", 1)[1] for line in out.splitlines() if "can become" in line], code_gaps, out)
+            self.assertNotIn("out: hi", out)
+
     def test_failing_or_missing_setup_is_not_an_answer(self):
         self.write(price__py=CODE, test_price__py="raise SystemExit(1)\n")
         self.commit()
         self.assertEqual(self.gaps("price.py")[0], 2)
         self.assertEqual(self.gaps("nope.py")[0], 2)
+        self.assertEqual(self.gaps("--timeout", "nan", "price.py")[0], 2)
         self.assertEqual(self.gaps()[0], 2)
         self.write(price__py="def (\n", test_price__py="")
         self.assertEqual(self.gaps("price.py")[0], 2)

@@ -33,8 +33,11 @@ def tidy(path):
 
 
 def load(root, path):
-    full = (root / path).resolve()
-    if not full.is_relative_to(root) or not full.is_file():
+    try:
+        full = (root / path).resolve()
+        if not full.is_relative_to(root) or not full.is_file():
+            return None
+    except (OSError, ValueError, RuntimeError):  # not a possible path
         return None
     return full.read_text(errors="replace").splitlines()
 
@@ -76,6 +79,9 @@ def check(root, reports, wanted):
                 if (path, i) not in shown:
                     shown.add((path, i))
                     print(f"  {'>' if i == at else ' '}{i}  {lines[i - 1][:200]}")
+        elif re.match(r"\s*(?:[-*]\s+)?>.*\|", text):
+            bad += 1
+            print(f"  BAD QUOTE {text.strip()}\n    not in the form > path:line | code")
         else:
             print(text)
     missing = [p for p in wanted if p not in covered or load(root, p) is None]

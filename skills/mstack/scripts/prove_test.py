@@ -264,8 +264,8 @@ def main():
     except KeyboardInterrupt:
         print("\nCANNOT TELL: stopped", file=sys.stderr)
         return 2
-    except (SetupError, OSError) as e:  # a crash must never exit 1, because 1 is an answer
-        print(f"\nCANNOT TELL: {e}", file=sys.stderr)
+    except Exception as e:  # a crash must never exit 1, because 1 is an answer
+        print(f"\nCANNOT TELL: {e or type(e).__name__}", file=sys.stderr)
         return 2
 
 
