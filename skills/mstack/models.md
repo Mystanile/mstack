@@ -36,7 +36,7 @@ claude -p --model <model> --permission-mode auto < ../brief.md > ../report.md &
 agy --sandbox --mode auto --model <model> -p "$(cat ../brief.md)" > ../report.md &
 ```
 
-When you have read the report, run `git worktree remove --force "$job/copy"`.
+When you have read the report and copied the failing tests that you keep, run `git worktree remove --force "$job/copy"`.
 
 ## Reviewing uncommitted work
 

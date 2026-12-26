@@ -4,7 +4,7 @@ A skill (an instruction file for coding agents) that lets one agent finish a tas
 
 1. A strong model finds the cause and writes the code.
 2. A model from another company reviews it.
-3. A cheap model hunts edge cases and reproduces bugs.
+3. A cheap model hunts edge cases. Whoever finds a bug writes the failing test for it.
 4. The loop repeats until a full round reproduces nothing.
 
 Two rules hold it together. If nobody can show a bug with a command, mstack drops it. If a test still passes when you take its fix out, mstack rejects the test.

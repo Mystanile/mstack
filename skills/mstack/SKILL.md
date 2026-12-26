@@ -1,6 +1,6 @@
 ---
 name: mstack
-description: Take a coding task from start to finish without stopping for questions. A strong model writes the code, a model from another company reviews it, and cheap models hunt edge cases and reproduce bugs, in a loop until nothing reproducible is left. Use for "mstack this", bug fixes, features, hackathon builds, open source contributions, "review my diff", or "work on this alone".
+description: Take a coding task from start to finish without stopping for questions. A strong model writes the code, a model from another company reviews it, and a cheap model hunts edge cases, in a loop until nothing reproducible is left. Use for "mstack this", bug fixes, features, hackathon builds, open source contributions, "review my diff", or "work on this alone".
 ---
 
 # mstack
@@ -34,7 +34,7 @@ Read `models.md` in this folder once. It says who fills each role and how to sta
 | --- | --- | --- |
 | Builder | strong, usually Opus | Finds the cause, writes the code, owns the result |
 | Reviewer | strong, **another company** | Checks the design, then the change |
-| Tester | cheap or local | Edge cases, reproducing bugs, running checks |
+| Tester | cheap or local | Edge cases, slow checks, repetitive runs |
 
 You are the builder, unless `models.md` names a different one that you can start. Start helpers together, in the background, and keep working while they run. A helper sees only its brief, so give full paths.
 
@@ -47,7 +47,7 @@ You are the builder, unless `models.md` names a different one that you can start
    `python3 <this folder>/scripts/prove_test.py -- <test command>`
    Exit 0 is proof, if the failure it prints is the bug. Exit 1 means the test passes without the fix: the test is wrong, and maybe the fix, so go back to step 1. Exit 2 means the setup is wrong. If the test shares a file with the fix, take the fix out by hand in a scratch worktree instead.
 5. **Review.** Start the reviewer and the tester at the same time, each in its own git worktree at your commit.
-6. **Verify.** Have the tester rerun each of the reviewer's findings. Rerun the tester's own findings yourself. Drop it if the output does not show the bug. Drop it too if it breaks no stated rule and no real user would hit it. Decide this yourself: fix it or drop it, and never hand the user a list of maybes.
+6. **Verify.** Whoever finds a bug also writes the failing test for it. Run each test once yourself, on your commit. If it fails as the report says, keep it as the regression test. Drop the finding if it does not fail, or if it breaks no stated rule and no real user would hit it. Decide this yourself: fix it or drop it, and never hand the user a list of maybes.
 7. **Repeat from step 1** with every bug that reproduced. The next review covers the whole change again.
 
 Stop when a full review round reproduces nothing and every check passes. If two fixes for one bug fail, the shared assumption is wrong, so test that assumption before a third. After five rounds, stop and report what is still open, with its command.
@@ -57,8 +57,8 @@ Every code change gets the reviewer, however small. The tester can be skipped fo
 ### Brief for the reviewer and the tester
 
 > Goal: <one sentence>. Review `git diff <base>...<commit>` in <worktree path>.
-> Try to break it. Prove every bug by running the real code. For each one, give: the exact command, what it printed, what it should print. Leave out style, guesses, and anything you did not run. No bugs is a good answer.
-> Work only inside that folder. Do not push, install globally, contact anyone, or start other agents. End with CLEAN or BUGS.
+> Try to break it. Prove every bug by running the real code. For each one, write the smallest failing test in a new file, in the project's own test style, or a short script if a test cannot show it. Give: the file path, the exact command, what it printed, what it should print. Leave out style, guesses, and anything you did not run. No bugs is a good answer.
+> Work only inside that folder, and add files without changing existing ones. Do not push, install globally, contact anyone, or start other agents. End with CLEAN or BUGS.
 
 Add one line for the tester: `Focus on edge cases: empty, huge, repeated, out of order, interrupted, and wrong-type input.`
 
