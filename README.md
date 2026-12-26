@@ -82,6 +82,27 @@ python3 skills/mstack/scripts/check_quotes.py report.md
 
 A cheap model can read a large codebase for you, but it can also invent things. mstack makes it quote the code for each claim. This script finds the quotes that are not in the code, and prints the real lines around the others.
 
+## How well do the reviewers do?
+
+Each model got the review brief from `SKILL.md` and code with one known bug. There were six real bugs from T3 Code, the set that ostack uses. A bug counts as caught only if the reviewer's own test fails on the buggy code and passes on the real fix. A script does the grading.
+
+| Reviewer | Run 1 | Run 2 |
+| --- | --- | --- |
+| GPT-6-Luna (xhigh) | 2 of 6 | 2 of 6 |
+| Claude Haiku 5.5 | 2 of 6 | 4 of 6 |
+| Both together, as in a normal round | 3 of 6 | 5 of 6 |
+| Claude Opus 5.6 | 5 of 6 | not run |
+
+No reviewer wrote a test that passes on the code it complains about. Most of the other findings also fail on the real fix, so the script cannot say if they are bugs. The sample is small, from December 26, 2026, so expect other numbers when you run it again.
+
+One round with cheaper reviewers misses bugs. That is why mstack repeats the loop, and why a risky change gets a last look from the strongest model.
+
+To measure your own models, add them to `SEATS` in `evals/review.py`. This uses your own plan or credits, and needs Node 22.18 or later:
+
+```sh
+python3 evals/review.py my-results --seats luna-xhigh,haiku
+```
+
 ## Safety
 
 mstack is three text files and three scripts. The scripts use only the Python standard library and make no network calls. Two of them run the test command that you give them, with your permissions. Reviewers work in separate git worktrees. mstack tells agents not to turn off a sandbox, but instructions are not a guarantee, so keep your own permission settings on.

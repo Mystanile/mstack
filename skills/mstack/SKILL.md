@@ -56,7 +56,7 @@ Stop when a full review round reproduces nothing and every check passes. If two 
 
 Every code change gets the reviewer, however small. The tester can be skipped for a change with no logic, such as text or a rename.
 
-**Risky change:** logins, permissions, payments, stored data, secrets, a public interface, or anything that cannot be undone. When the loop is done, give the finished change to the strongest model that did not write it, for one last review with the same brief. Fix and verify what it finds. Then leave the work on its branch and say in the report that it needs the user's approval before it is merged or released. Do not stop earlier for that approval.
+**Risky change:** logins, permissions, payments, stored data, secrets, a public interface, or anything that cannot be undone. When the loop is done, give the finished change to a fresh chat with the strongest model you have, for one last review with the same brief. This one can be the model that wrote the code. It comes on top of the review by another company, never in its place. Fix and verify what it finds. Then leave the work on its branch and say in the report that it needs the user's approval before it is merged or released. Do not stop earlier for that approval.
 
 **Long work:** if the work needs more than one round, or can outlast this chat, keep notes ("Notes").
 
