@@ -1,0 +1,75 @@
+# mstack
+
+A skill (an instruction file for coding agents) that lets one agent finish a task without asking you a question at every step. It works in Claude Code, Codex, and T3 Code.
+
+1. A strong model finds the cause and writes the code.
+2. A model from another company reviews it.
+3. A cheap model hunts edge cases and reproduces bugs.
+4. The loop repeats until a full round reproduces nothing.
+
+Two rules hold it together. If nobody can show a bug with a command, mstack drops it. If a test still passes when you take its fix out, mstack rejects the test.
+
+## Install
+
+```sh
+npx skills add Mystanile/mstack -g
+```
+
+Then ask for it by name:
+
+> Use mstack. Totals are wrong when I buy more than one of something. Fix it.
+
+In Codex, type `$mstack`. New Codex versions do not show skill descriptions to the model, so it does not start the skill without the name.
+
+## When it stops
+
+mstack makes choices that you can undo, and lists them at the end. It stops only before an action that cannot be undone or that reaches other people. Examples are a force-push, a production deploy, deleted data, spent money, or a pull request to a repository that is not yours.
+
+If your own `CLAUDE.md` or `AGENTS.md` tells the agent to wait for approval, the two instructions compete. Add this line there: `When mstack is active, its rules for when to stop replace the ones here.`
+
+## Choose your models
+
+mstack picks from the models you already have. To choose them yourself, create `~/.config/mstack/models.md`, with the best choice first on each line:
+
+```text
+builder: Claude Opus
+reviewer: Gemini 4 Hydrogen (high), GPT-6-Luna (xhigh)
+tester: GPT-6-Luna (medium), Claude Haiku
+local: ollama run qwen3
+```
+
+The `local` line is optional. A plain local model only reads text, so it can suggest edge cases, but it cannot run them.
+
+## The proof script
+
+You can use `prove_test.py` without the rest. It needs Python 3.9 or later and git, on macOS or Linux.
+
+```sh
+python3 skills/mstack/scripts/prove_test.py -- npx vitest run src/auth.test.ts
+```
+
+It makes two temporary copies of your repository, one with the fix and one without. The test must pass in the first and fail in the second. It does not edit your working folder.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Proven. Read the printed failure to make sure that it shows the bug. |
+| 1 | The test passes without the fix, so the test or the fix is wrong. |
+| 2 | The script cannot tell. The message says why. |
+
+Run `prove_test.py --help` for the options. It cannot separate a test from a fix in the same file, which is common in Rust.
+
+## Safety
+
+The skill is three files that you can read in a few minutes. The script uses only the Python standard library and makes no network calls. It does run the test command that you give it, with your permissions. Reviewers work in separate git worktrees. mstack tells agents not to turn off a sandbox, but instructions are not a guarantee, so keep your own permission settings on.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tests
+```
+
+## Credits
+
+The method comes from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by [Lauren Tan](https://github.com/poteto): reproduce first, keep the change small, and let other models try to break it. The split between strong and cheap models, and the idea of a script that runs new tests without the fix, come from [ostack](https://github.com/omaribrahim6/ostack) by [Omar Ibrahim](https://github.com/omaribrahim6). Both are MIT licensed. The text and code here are new.
+
+If you want 22 playbooks and long unattended runs, use pstack. If you want the cheapest reviews, use ostack.
