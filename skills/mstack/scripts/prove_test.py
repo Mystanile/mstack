@@ -6,7 +6,7 @@ Runs the test command twice, in two throwaway copies of the repo:
   2. without the fix -> the test must fail
 Your working folder is never edited. Needs Python 3.9+ and git on macOS or Linux.
 
-  prove_test.py [--base REF] [--test-file PATH]... [--link PATH]... -- <test command>
+  prove_test.py [--base REF] [--test-file PATH]... [--fix-file PATH]... [--link PATH]... -- <test command>
   prove_test.py -- npx vitest run src/auth.test.ts
 
 Exit 0: proven.
@@ -70,13 +70,18 @@ def dep_root(path):
 
 def make_copy(root, base, dest, changed, links):
     git("worktree", "add", "--detach", "-q", str(dest), base, cwd=root)
+    # Delete everything first: a file can turn into a folder, and the reverse.
+    for rel in changed:
+        dst = dest / rel
+        if dst.is_symlink() or dst.is_file():
+            dst.unlink()
+            for parent in dst.parents:
+                if parent == dest or any(parent.iterdir()):
+                    break
+                parent.rmdir()
     for rel in changed:
         src, dst = root / rel, dest / rel
-        if src.is_dir() and not src.is_symlink():
-            continue  # a submodule or a nested repo
-        if dst.is_symlink() or dst.exists():
-            dst.unlink()
-        if src.is_symlink() or src.exists():
+        if src.is_symlink() or src.is_file():
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst, follow_symlinks=False)
     for rel in links:
@@ -122,11 +127,11 @@ def prove(args, command):
     changed = set(paths("diff", "--name-only", "--no-renames", base, cwd=root))
     changed |= {p for p in untracked if not dep_root(p)}
     links = {d for d in map(dep_root, untracked + ignored) if d} | set(args.link)
-    for rel in [*args.link, *args.test_file]:
+    for rel in [*args.link, *args.test_file, *args.fix_file]:
         if not (root / rel).exists():
             raise SetupError(f"{rel} does not exist (paths start at the repo root)")
 
-    tests = {p for p in changed if TEST_PATH.search(p) or p in args.test_file}
+    tests = {p for p in changed if TEST_PATH.search(p)} - set(args.fix_file) | (changed & set(args.test_file))
     fix = changed - tests
     print(f"base:  {base[:10]}")
     print("tests:", ", ".join(sorted(tests)) or "none")
@@ -134,7 +139,8 @@ def prove(args, command):
     if not tests:
         raise SetupError("no changed test files. Name them with --test-file.")
     if not fix:
-        raise SetupError("no fix to remove. If it is already committed on main, pass --base <commit before it>.")
+        raise SetupError("no fix to remove. If it is already committed on main, pass --base <commit before it>. "
+                         "If a fixed file is listed as a test above, pass --fix-file.")
 
     tmp = Path(tempfile.mkdtemp(prefix="mstack-")).resolve()
     copies = [(tmp / "with-fix", changed), (tmp / "without-fix", tests)]
@@ -173,6 +179,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", help="commit before the fix (default: where this branch left main)")
     ap.add_argument("--test-file", action="append", default=[], help="extra path to treat as a test")
+    ap.add_argument("--fix-file", action="append", default=[], help="path that looks like a test but is not")
     ap.add_argument("--link", action="append", default=[], help="ignored file or folder the test needs")
     ap.add_argument("--timeout", type=float, default=600, help="seconds per run (default 600)")
     args = ap.parse_args(argv[:split])
@@ -181,7 +188,7 @@ def main():
         ap.error("put the test command after --")
     try:
         return prove(args, command)
-    except SetupError as e:
+    except (SetupError, OSError) as e:  # a crash must never exit 1, because 1 is an answer
         print(f"\nCANNOT TELL: {e}", file=sys.stderr)
         return 2
 

@@ -97,6 +97,33 @@ class ProveTest(unittest.TestCase):
         self.write("test_add.py", "import os\nassert os.path.exists('sub/new.py') and not os.path.exists('old.py')\n")
         self.assertEqual(self.prove()[0], 0)
 
+    def test_source_file_named_like_a_test(self):
+        self.write("ab_test.py", "def ab(a, b):\n    return a - b\n")
+        self.commit()
+        self.write("ab_test.py", "def ab(a, b):\n    return a + b\n")
+        self.write("test_add.py", "from ab_test import ab\nassert ab(2, 2) == 4\n")
+        self.assertEqual(self.prove()[0], 2)
+        self.assertEqual(self.prove("--fix-file", "ab_test.py")[0], 0)
+
+    def test_file_becomes_folder(self):
+        self.write("x", "file")
+        self.commit()
+        (self.repo / "x").unlink()
+        self.write("x/y", "")
+        self.write("test_add.py", "import os\nassert os.path.isfile('x/y')\n")
+        code, out = self.prove()
+        self.assertEqual(code, 0, out)
+
+    def test_folder_becomes_file(self):
+        self.write("x/y", "")
+        self.commit()
+        (self.repo / "x/y").unlink()
+        (self.repo / "x").rmdir()
+        self.write("x", "file")
+        self.write("test_add.py", "import os\nassert os.path.isfile('x')\n")
+        code, out = self.prove()
+        self.assertEqual(code, 0, out)
+
     def test_dependencies_are_linked_and_survive(self):
         self.write("web/node_modules/dep/x.txt", "keep")
         self.fix()
