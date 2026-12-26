@@ -238,7 +238,7 @@ def prove(args, command):
             codes.append(run(command, dest / here.relative_to(root), args.timeout))
             if dest.name == "with-fix" and codes[0] != 0:
                 raise SetupError("the test does not pass WITH the fix in a clean copy. Either the fix is "
-                                 "wrong, or the test needs an ignored file (add it with --copy).")
+                                 "wrong, or the test needs an ignored file or a submodule (add it with --copy).")
     finally:
         remove(tmp)
 

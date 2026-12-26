@@ -175,7 +175,7 @@ def find(args, command):
         started = time.monotonic()
         if run(command, cwd, args.timeout) != 0:
             raise SetupError("the tests fail before anything is broken. Fix them first, or add a missing "
-                             "ignored file with --copy.")
+                             "ignored file or submodule with --copy.")
         limit = max(5, 4 * (time.monotonic() - started))
         print()
         for rel, wanted in targets.items():
