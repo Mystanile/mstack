@@ -47,7 +47,7 @@ You are the builder, unless `models.md` names a different one that you can start
    `python3 <this folder>/scripts/prove_test.py -- <test command>`
    Exit 0 is proof, if the failure it prints is the bug. Exit 1 means the test passes without the fix: the test is wrong, and maybe the fix, so go back to step 1. Exit 2 means the setup is wrong. If the test shares a file with the fix, take the fix out by hand in a scratch worktree instead.
 5. **Review.** Start the reviewer and the tester at the same time, each in its own git worktree at your commit.
-6. **Verify.** Have the tester rerun each of the reviewer's findings. Rerun the tester's own findings yourself. If the output does not show the bug, drop it and do not mention it to the user as a risk.
+6. **Verify.** Have the tester rerun each of the reviewer's findings. Rerun the tester's own findings yourself. Drop it if the output does not show the bug. Drop it too if it breaks no stated rule and no real user would hit it. Decide this yourself: fix it or drop it, and never hand the user a list of maybes.
 7. **Repeat from step 1** with every bug that reproduced. The next review covers the whole change again.
 
 Stop when a full review round reproduces nothing and every check passes. If two fixes for one bug fail, the shared assumption is wrong, so test that assumption before a third. After five rounds, stop and report what is still open, with its command.
@@ -73,4 +73,4 @@ If the reviewer cannot run, try the next one in `models.md`. If no other company
 
 ## Report
 
-Lead with what works now. Then, briefly: the check and its output, bugs fixed with their proof, choices you made that the user may want to change, and anything that did not run. Never call it bug free.
+Lead with what works now. Then, briefly: the check and its output, bugs fixed with their proof, choices you made that the user may want to change, and anything that did not run. Never call it bug free. Do not end with a question, unless one of the stop rules above applies.
