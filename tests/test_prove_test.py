@@ -5,6 +5,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "skills/mstack/scripts/prove_test.py"
@@ -184,6 +185,18 @@ class ProveTest(unittest.TestCase):
         self.write("test_add.py", "import os\nassert not os.path.exists('ab_test.py')\n")
         code, out = self.prove("--fix-file", "ab_test.py")
         self.assertEqual(code, 0, out)
+
+    def test_read_only_folder_is_cleaned_up(self):
+        self.write("node_modules/keep/x", "")
+        (self.repo / "node_modules/keep").chmod(0o555)
+        self.addCleanup((self.repo / "node_modules/keep").chmod, 0o755)
+        self.fix()
+        self.write("test_add.py", "import os\nos.makedirs('out/deep')\nos.chmod('out', 0o555)\nos.chmod('.', 0o555)\n" + GOOD)
+        with tempfile.TemporaryDirectory() as tmp, unittest.mock.patch.dict(os.environ, TMPDIR=tmp):
+            code, out = self.prove()
+            self.assertEqual(code, 0, out)
+            self.assertEqual(os.listdir(tmp), [])
+        self.assertEqual((self.repo / "node_modules/keep").stat().st_mode & 0o777, 0o555, "changed the original")
 
     def test_file_with_a_strange_name(self):
         self.fix()

@@ -217,6 +217,11 @@ def prove(args, command):
                 raise SetupError("the test does not pass WITH the fix in a clean copy. Either the fix is "
                                  "wrong, or the test needs an ignored file (add it with --copy).")
     finally:
+        for folder, subfolders, _ in os.walk(tmp):  # a test can make its folders read-only
+            for name in subfolders:
+                path = os.path.join(folder, name)
+                if not os.path.islink(path):  # a link leads to the user's own files
+                    os.chmod(path, 0o700)
         shutil.rmtree(tmp, ignore_errors=True)
 
     if codes[1] == 0:
