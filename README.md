@@ -7,7 +7,7 @@ A skill (an instruction file for coding agents) that lets one agent finish a tas
 3. A cheap model hunts edge cases. Whoever finds a bug writes the failing test for it.
 4. The loop repeats until a full round reproduces nothing.
 
-Two rules hold it together. If nobody can show a bug with a command, mstack drops it. If a test still passes when you take its fix out, mstack rejects the test.
+Two rules hold it together. If nobody can show a bug with a command, mstack drops it, and the final report says what was dropped and why. If a test still passes when you take its fix out, mstack rejects the test.
 
 ## Install
 

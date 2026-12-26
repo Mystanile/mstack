@@ -47,7 +47,7 @@ You are the builder, unless `models.md` names a different one that you can start
    `python3 <this folder>/scripts/prove_test.py -- <test command>`
    Exit 0 is proof, if the failure it prints is the bug. Exit 1 means the test passes without the fix: the test is wrong, and maybe the fix, so go back to step 1. Exit 2 means the setup is wrong. If the test shares a file with the fix, take the fix out by hand in a scratch worktree instead.
 5. **Review.** Start the reviewer and the tester at the same time, each in its own git worktree at your commit.
-6. **Verify.** Whoever finds a bug also writes the failing test for it. Run each test once yourself, on your commit. If it fails as the report says, keep it as the regression test. Drop the finding if it does not fail, or if it breaks no stated rule and no real user would hit it. Decide this yourself: fix it or drop it, and never hand the user a list of maybes.
+6. **Verify.** Whoever finds a bug also writes the failing test for it. Run each test once yourself, on your commit. If it fails as the report says, keep it as the regression test. Drop the finding if it does not fail, or if it breaks no stated rule and no real user would hit it. Decide this yourself: fix it or drop it, note why you dropped it, and never leave the choice to the user.
 7. **Repeat from step 1** with every bug that reproduced. The next review covers the whole change again.
 
 Stop when a full review round reproduces nothing and every check passes. If two fixes for one bug fail, the shared assumption is wrong, so test that assumption before a third. After five rounds, stop and report what is still open, with its command.
@@ -73,4 +73,4 @@ If the reviewer cannot run or runs out of quota, keep the failing tests it alrea
 
 ## Report
 
-Lead with what works now. Then, briefly: the check and its output, bugs fixed with their proof, choices you made that the user may want to change, and anything that did not run. Do not list findings that you dropped. Never call it bug free. Do not end with a question, unless one of the stop rules above applies.
+Lead with what works now. Then, briefly: the check and its output, bugs fixed with their proof, choices you made that the user may want to change, and anything that did not run. Then list each dropped finding in one line: what was claimed, who claimed it, and why you dropped it. If there were none, say so. Never call it bug free. Do not end with a question, unless one of the stop rules above applies.

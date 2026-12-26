@@ -325,7 +325,9 @@ class ProveTest(unittest.TestCase):
         self.write("test_add.py", "import time\nopen('started', 'w')\ntime.sleep(60)\n")
         with tempfile.TemporaryDirectory() as tmp:
             p = subprocess.Popen([sys.executable, SCRIPT, "--", sys.executable, "test_add.py"], cwd=self.repo,
-                                 env={**os.environ, "TMPDIR": tmp}, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+                                 env={**os.environ, "TMPDIR": tmp}, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                 # A shell's "&" makes its jobs ignore Ctrl-C, and children inherit that.
+                                 preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
             for _ in range(200):
                 if list(Path(tmp).rglob("started")):
                     break
