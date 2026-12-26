@@ -151,7 +151,7 @@ def place(src, dst, dest):
         shutil.copy2(src, dst, follow_symlinks=False)
 
 
-def run(command, cwd, timeout):
+def run(command, cwd, timeout, show=True):
     """Return the exit code, or None on timeout. Prints the end of the output."""
     if not cwd.is_dir():
         raise SetupError(f"{cwd.name}/ does not exist in the copy. Run from the repo root.")
@@ -172,9 +172,28 @@ def run(command, cwd, timeout):
                 pass
             p.wait()
         log.seek(0)
-        for line in log.read().decode(errors="replace").splitlines()[-20:]:
+        for line in log.read().decode(errors="replace").splitlines()[-20:] if show else []:
             print("   |", line)
     return code
+
+
+def survey(root, base, copies):
+    """The files that differ from the base commit, and the installed packages to link."""
+    untracked = paths("ls-files", "--others", "--exclude-standard", cwd=root)
+    ignored = paths("ls-files", "--others", "--ignored", "--exclude-standard", "--directory", cwd=root)
+    changed = set(paths("diff", "--name-only", "--no-renames", base, cwd=root))
+    changed |= {p for p in untracked if not dep_root(root, p)}
+    links = {d for p in untracked + ignored if (d := dep_root(root, p)) and not under(d, copies)}
+    return changed, links
+
+
+def remove(tmp):
+    for folder, subfolders, _ in os.walk(tmp):  # a test can make its folders read-only
+        for name in subfolders:
+            path = os.path.join(folder, name)
+            if not os.path.islink(path):  # a link leads to the user's own files
+                os.chmod(path, 0o700)
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 def prove(args, command):
@@ -182,14 +201,10 @@ def prove(args, command):
     root = Path(git("rev-parse", "--show-toplevel", cwd=here).strip()).resolve()
     base = find_base(root, args.base)
 
-    untracked = paths("ls-files", "--others", "--exclude-standard", cwd=root)
-    ignored = paths("ls-files", "--others", "--ignored", "--exclude-standard", "--directory", cwd=root)
-    changed = set(paths("diff", "--name-only", "--no-renames", base, cwd=root))
-    changed |= {p for p in untracked if not dep_root(root, p)}
     copies = [user_path(root, p) for p in args.copy]
+    changed, links = survey(root, base, copies)
     test_files = [user_path(root, p, changed) for p in args.test_file]
     fix_files = [user_path(root, p, changed) for p in args.fix_file]
-    links = {d for p in untracked + ignored if (d := dep_root(root, p)) and not under(d, copies)}
 
     tests = {p for p in changed if (under(p, test_files) or TEST_PATH.search(p)) and not under(p, fix_files)}
     fix = changed - tests
@@ -217,12 +232,7 @@ def prove(args, command):
                 raise SetupError("the test does not pass WITH the fix in a clean copy. Either the fix is "
                                  "wrong, or the test needs an ignored file (add it with --copy).")
     finally:
-        for folder, subfolders, _ in os.walk(tmp):  # a test can make its folders read-only
-            for name in subfolders:
-                path = os.path.join(folder, name)
-                if not os.path.islink(path):  # a link leads to the user's own files
-                    os.chmod(path, 0o700)
-        shutil.rmtree(tmp, ignore_errors=True)
+        remove(tmp)
 
     if codes[1] == 0:
         print("\nNOT PROVEN: the test still passes without the fix. The test is wrong, and maybe the fix too.\n"

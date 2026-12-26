@@ -46,9 +46,11 @@ local: ollama run qwen3
 
 The `local` line is optional. A plain local model only reads text, so it can suggest edge cases, but it cannot run them.
 
-## The proof script
+## The scripts
 
-You can use `prove_test.py` without the rest. It needs Python 3.9 or later and git, on macOS or Linux.
+You can use the three scripts without the rest. They need Python 3.9 or later and git, on macOS or Linux. Each one has a `--help`.
+
+### Does the test catch the bug?
 
 ```sh
 python3 skills/mstack/scripts/prove_test.py -- npx vitest run src/auth.test.ts
@@ -62,11 +64,27 @@ It makes two temporary copies of your repository, one with the fix and one witho
 | 1 | The test passes without the fix, so the test or the fix is wrong. |
 | 2 | The script cannot tell. The message says why. |
 
-Run `prove_test.py --help` for the options. It cannot separate a test from a fix in the same file, which is common in Rust.
+It cannot separate a test from a fix in the same file, which is common in Rust.
+
+### What do the tests miss?
+
+```sh
+python3 skills/mstack/scripts/find_gaps.py src/price.py -- python3 -m unittest tests.test_price
+```
+
+It breaks the code one small piece at a time, in a temporary copy, and lists each break that the tests do not notice. Without a file name, it checks only the lines that your branch changed. Each break is one test run, so give it a fast test command.
+
+### Are the quotes real?
+
+```sh
+python3 skills/mstack/scripts/check_quotes.py report.md
+```
+
+A cheap model can read a large codebase for you, but it can also invent things. mstack makes it quote the code for each claim. This script finds the quotes that are not in the code, and prints the real lines around the others.
 
 ## Safety
 
-mstack is three files that you can read in a few minutes. The script uses only the Python standard library and makes no network calls. It does run the test command that you give it, with your permissions. Reviewers work in separate git worktrees. mstack tells agents not to turn off a sandbox, but instructions are not a guarantee, so keep your own permission settings on.
+mstack is three text files and three scripts. The scripts use only the Python standard library and make no network calls. Two of them run the test command that you give them, with your permissions. Reviewers work in separate git worktrees. mstack tells agents not to turn off a sandbox, but instructions are not a guarantee, so keep your own permission settings on.
 
 ## Tests
 
@@ -76,6 +94,6 @@ python3 -m unittest discover -s tests
 
 ## Credits
 
-The method comes from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by [Lauren Tan](https://github.com/poteto): reproduce first, keep the change small, and let other models try to break it. The split between strong and cheap models, and the idea of a script that runs new tests without the fix, come from [ostack](https://github.com/omaribrahim6/ostack) by [Omar Ibrahim](https://github.com/omaribrahim6). The idea for `in-your-own-words` is the pstack skill of the same name. Both are MIT licensed. The text and code here are new.
+The method comes from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by [Lauren Tan](https://github.com/poteto): reproduce first, keep the change small, and let other models try to break it. The split between strong and cheap models, the idea of a script that runs new tests without the fix, and the ideas behind `find_gaps.py` and `check_quotes.py`, come from [ostack](https://github.com/omaribrahim6/ostack) by [Omar Ibrahim](https://github.com/omaribrahim6). The idea for `in-your-own-words` is the pstack skill of the same name. Both are MIT licensed. The text and code here are new.
 
 If you want 22 playbooks and long unattended runs, use pstack. If you want the cheapest reviews, use ostack.

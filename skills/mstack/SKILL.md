@@ -40,25 +40,34 @@ You are the builder, unless `models.md` names a different one that you can start
 
 ## The loop
 
-1. **Investigate.** Say the goal in one sentence, and the command that will prove it. For a bug, run something that shows the bug before you edit, then rule out causes by running things until one is left.
+Some steps point to a section of `guides.md` in this folder. Read only that section, and only when you need it.
+
+1. **Investigate.** If `.mstack/notes.md` exists for this goal, go on from there. Say the goal in one sentence, and the command that will prove it. For a bug, run something that shows the bug before you edit, then rule out causes by running things until one is left.
 2. **Check the design**, only if the change adds a dependency, a public interface, stored data, or a new structure. Send the reviewer the goal and your design in ten lines or fewer. Start on the parts that do not depend on the answer.
 3. **Build** the smallest change that fixes the cause. Commit on a branch. If the user has uncommitted changes, leave them alone and work in a new worktree.
-4. **Prove it.** Run the check on the real thing. For each bug fix, write a test, then run it with the fix taken out:
+4. **Prove it.** Run the check on the real thing. If the change shows on a screen, in a terminal, or on a device, use it as a person does ("See it"). For each bug fix, write a test, then run it with the fix taken out:
    `python3 <this folder>/scripts/prove_test.py -- <test command>`
-   Exit 0 is proof, if the failure it prints is the bug. Exit 1 means the test passes without the fix: the test is wrong, and maybe the fix, so go back to step 1. Exit 2 means the setup is wrong. If the test shares a file with the fix, take the fix out by hand in a scratch worktree instead.
-5. **Review.** Start the reviewer and the tester at the same time, each in its own git worktree at your commit.
+   Exit 0 is proof, if the failure it prints is the bug. Exit 1 means the test passes without the fix: the test is wrong, and maybe the fix, so go back to step 1. Exit 2 means the setup is wrong. If the test shares a file with the fix, take the fix out by hand in a scratch worktree instead. For new logic, check that the tests notice when it breaks ("Test the tests").
+5. **Review.** Start the reviewer and the tester at the same time, each in its own git worktree at your commit. If the change is risky, add the last look described below.
 6. **Verify.** Whoever finds a bug also writes the failing test for it. Run each test once yourself, on your commit. If it fails as the report says, keep it as the regression test. Drop the finding if it does not fail, or if it breaks no stated rule and no real user would hit it. Decide this yourself: fix it or drop it, note why you dropped it, and never leave the choice to the user.
-7. **Repeat from step 1** with every bug that reproduced. The next review covers the whole change again.
+7. **Repeat from step 1** with every bug that reproduced. The next review covers the whole change again. Its brief lists the findings you already dropped, with the reasons.
 
 Stop when a full review round reproduces nothing and every check passes. If two fixes for one bug fail, the shared assumption is wrong, so test that assumption before a third. After five rounds, stop and report what is still open, with its command.
 
 Every code change gets the reviewer, however small. The tester can be skipped for a change with no logic, such as text or a rename.
 
+**Risky change:** logins, permissions, payments, stored data, secrets, a public interface, or anything that cannot be undone. When the loop is done, give the finished change to the strongest model that did not write it, for one last review with the same brief. Fix and verify what it finds. Then leave the work on its branch and say in the report that it needs the user's approval before it is merged or released. Do not stop earlier for that approval.
+
+**Long work:** if the work needs more than one round, or can outlast this chat, keep notes ("Notes").
+
+**Repeated mistake:** if the user corrects the same thing a second time, make it impossible ("Repeated mistakes").
+
 ### Brief for the reviewer and the tester
 
 > Goal: <one sentence>. Review `git diff <base>...<commit>` in <worktree path>.
-> Try to break it. Prove every bug by running the real code. For each one, write the smallest failing test in a new file, in the project's own test style, or a short script if a test cannot show it. Give: the file path, the exact command, what it printed, what it should print. Leave out style, guesses, and anything you did not run. No bugs is a good answer.
+> Try to break it. Look past the diff too: find every caller of what changed, and everything else that depends on it, such as stored data, settings, and other programs, and run the ones most likely to break. Prove every bug by running the real code. For each one, write the smallest failing test in a new file, in the project's own test style, or a short script if a test cannot show it. Give: the file path, the exact command, what it printed, what it should print. Leave out style, guesses, and anything you did not run. No bugs is a good answer.
 > Work only inside that folder, and add files without changing existing ones. Do not push, install globally, contact anyone, or start other agents. End with CLEAN or BUGS.
+> Already dropped, do not report again without new proof: <each dropped finding and the reason, or "nothing">.
 
 Add one line for the tester: `Focus on edge cases: empty, huge, repeated, out of order, interrupted, and wrong-type input.`
 
@@ -68,7 +77,10 @@ If the reviewer cannot run or runs out of quota, keep the failing tests it alrea
 
 - **Hackathon.** A working demo comes first. One review round at the end of each feature, on the demo path only. If a part takes too long, fake it, label the fake in the code and the README, and move on.
 - **Project.** The full loop.
-- **Open source.** Read the contributing guide and its rules on AI first. Match the code around you, change nothing extra, and run the project's own checks. Prepare the branch and the pull request text. Open it only if the user asked for that.
+- **Refactor.** The behavior must stay the same, so record it in tests first ("Refactor").
+- **Too slow.** Measure before and after ("Speed").
+- **Question or audit.** Change nothing. Let a cheap model read, and check its quotes ("Read a lot").
+- **Open source.** Read the contributing guide and its rules on AI first. Match the code around you, change nothing extra, and run the project's own checks. Prepare the branch and the pull request text. Open it only if the user asked for that. If the user asks you to look after it, use "Pull request".
 - **Review only.** Steps 5 and 6. Do not edit or commit. For uncommitted work, use the snapshot in `models.md`.
 
 ## Report
