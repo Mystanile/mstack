@@ -50,4 +50,12 @@ unset GIT_INDEX_FILE
 
 It prints a commit id. In the brief, use `git diff <id>^ <id>`, and have them run `git checkout --detach <id>` in their own worktree.
 
+**A local model in LM Studio** can be a full reviewer or tester, because Codex can run it as an agent. Change `qwen4-35b` to part of your model's name:
+
+```sh
+id=$(curl -sf ${CODEX_OSS_BASE_URL:-http://localhost:1234/v1}/models | grep -o '[^"]*qwen4-35b[^"]*' | head -1); [ -n "$id" ] && codex exec --oss --local-provider lmstudio -s workspace-write -m "$id" - < ../brief.md > ../report.md &
+```
+
+Keep the check at the start. Without it, Codex downloads a missing model without asking. If the model runs on another computer, set `CODEX_OSS_BASE_URL` to its address, such as `http://<host>:1234/v1`.
+
 Never pass a flag that turns off the sandbox or the permission checks. If the sandbox blocks a helper, request approval for that one command if your tool can. Otherwise use your own subagents on a different model, and report that no other company reviewed the work.
