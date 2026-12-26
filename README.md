@@ -21,6 +21,8 @@ Then ask for it by name:
 
 In Codex, type `$mstack`. New Codex versions do not show skill descriptions to the model, so it does not start the skill without the name.
 
+mstack works best in T3 Code, where one chat can hand work to models from several companies. The Codex sandbox blocks commits and other agent programs by default. There, mstack still fixes and proves the bug, but the outside review does not run unless you approve those commands. The report says so.
+
 ## When it stops
 
 mstack makes choices that you can undo, and lists them at the end. It stops only before an action that cannot be undone or that reaches other people. Examples are a force-push, a production deploy, deleted data, spent money, or a pull request to a repository that is not yours.

@@ -2,6 +2,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -233,6 +234,48 @@ class ProveTest(unittest.TestCase):
         code, out = self.prove(cmd=[".venv/bin/python", "test_add.py"])
         self.assertEqual(code, 0, out)
         self.assertNotIn(".venv", out.split("with-fix")[0])
+
+    def test_works_when_the_git_folder_is_read_only(self):
+        self.fix()
+        self.write("test_add.py", GOOD)
+        git_dir = self.repo / ".git"
+        dirs = [git_dir, *(p for p in git_dir.rglob("*") if p.is_dir())]
+        try:
+            for d in dirs:
+                d.chmod(0o555)
+            code, out = self.prove()
+        finally:
+            for d in dirs:
+                d.chmod(0o755)
+        self.assertEqual(code, 0, out)
+
+    def test_shallow_clone_and_linked_worktree(self):
+        self.write("b", "")
+        self.commit()
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{self.repo}", f"{d}/shallow"], check=True)
+            subprocess.run(["git", "worktree", "add", "-q", "--detach", f"{d}/linked"], cwd=self.repo, check=True)
+            for name in ("shallow", "linked"):
+                here = Path(d) / name
+                (here / "add.py").write_text("def add(a, b):\n    return a + b\n")
+                (here / "test_add.py").write_text(GOOD)
+                r = subprocess.run([sys.executable, SCRIPT, "--", sys.executable, "test_add.py"],
+                                   cwd=here, capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, name + r.stdout + r.stderr)
+
+    def test_terminate_cleans_up(self):
+        self.fix()
+        self.write("test_add.py", "import time\nopen('started', 'w')\ntime.sleep(60)\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            p = subprocess.Popen([sys.executable, SCRIPT, "--", sys.executable, "test_add.py"], cwd=self.repo,
+                                 env={**os.environ, "TMPDIR": tmp}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for _ in range(200):
+                if list(Path(tmp).rglob("started")):
+                    break
+                time.sleep(0.05)
+            p.terminate()
+            self.assertEqual(p.wait(10), 2)
+            self.assertEqual(os.listdir(tmp), [])
 
     def test_case_only_rename(self):
         self.write("Foo.py", "")

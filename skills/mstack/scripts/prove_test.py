@@ -98,7 +98,9 @@ def check_inside(dst, dest):
 
 
 def make_copy(root, base, dest, changed, links, copies):
-    git("worktree", "add", "--detach", "-q", str(dest), base, cwd=root)
+    # A clone, not a worktree: it needs no write access to the user's .git folder.
+    git("clone", "-q", "--shared", "--no-checkout", str(root), str(dest), cwd=root)
+    git("checkout", "-q", "--detach", base, cwd=dest)
     # Delete everything first: a file can turn into a folder, and the reverse.
     # Sorted, so that a symlink goes before the paths under it.
     for rel in sorted(changed):
@@ -202,12 +204,6 @@ def prove(args, command):
                 raise SetupError("the test does not pass WITH the fix in a clean copy. Either the fix is "
                                  "wrong, or the test needs an ignored file (add it with --copy).")
     finally:
-        for dest, _ in trees:
-            if dest.exists():
-                try:
-                    git("worktree", "remove", "--force", str(dest), cwd=root)
-                except SetupError as e:
-                    print(f"cleanup: {e}", file=sys.stderr)
         shutil.rmtree(tmp, ignore_errors=True)
 
     if codes[1] == 0:
@@ -234,8 +230,12 @@ def main():
     command = argv[split + 1:]
     if not command:
         ap.error("put the test command after --")
+    signal.signal(signal.SIGTERM, signal.default_int_handler)  # clean up as for Ctrl-C
     try:
         return prove(args, command)
+    except KeyboardInterrupt:
+        print("\nCANNOT TELL: stopped", file=sys.stderr)
+        return 2
     except (SetupError, OSError) as e:  # a crash must never exit 1, because 1 is an answer
         print(f"\nCANNOT TELL: {e}", file=sys.stderr)
         return 2
