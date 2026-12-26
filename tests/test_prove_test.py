@@ -161,7 +161,8 @@ class ProveTest(unittest.TestCase):
     def test_case_only_folder_rename(self):
         self.write("Sub/a.py", "")
         self.commit()
-        self.git("mv", "Sub/a.py", "sub/a.py")
+        self.git("mv", "Sub", "tmp")  # two steps, or macOS keeps the old name on disk
+        self.git("mv", "tmp", "sub")
         self.write("test_add.py", "import os\nassert 'sub' in os.listdir('.')\n")
         code, out = self.prove()
         self.assertEqual(code, 0, out)
