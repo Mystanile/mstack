@@ -5,6 +5,8 @@ import unittest
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "skills/mstack/scripts"
+sys.path.insert(0, str(SCRIPTS))
+import find_gaps  # noqa: E402
 CODE = '''"""Prices and more."""
 
 
@@ -102,6 +104,27 @@ class FindGaps(unittest.TestCase):
             out = self.gaps(name, cmd=keep)[1]
             self.assertEqual([line.split(":", 1)[1] for line in out.splitlines() if "can become" in line], code_gaps, out)
             self.assertNotIn("out: hi", out)
+
+    def test_quotes_in_other_languages(self):
+        for name, line, wanted in (
+            ("a.js", "f(`v < 1 ${x > y} ${y ? `n < 3` : {a: 5}} $9`);", ["x >= y", "a: 6"]),
+            ("a.rb", 'f("v < 1 #{x > y}") # is 5', ["x >= y"]),
+            ("a.cpp", 'f(R"t(" if (x > 1) {} // )t", 7);', [", 8)"]),
+            ("a.rs", 'f(r#"" if x > 1 // "#, 7);', [", 8)"]),
+            ("a.kt", 'f("""a "b < 1" 3""", 7)', [", 8)"]),
+        ):
+            hidden = find_gaps.hide_text(name, line)[0]
+            self.assertEqual(len(hidden), len(line), name)
+            found = list(find_gaps.flips(line, hidden))
+            self.assertEqual(len(found), len(wanted), (name, found))
+            for part, flipped in zip(wanted, found):
+                self.assertIn(part, flipped)
+
+    def test_only_statement_in_the_file(self):
+        self.write(a__rs="const A: i32 = B;\n")
+        self.commit()
+        self.assertEqual(self.gaps("a.rs", cmd=("grep", "-q", "A", "a.rs"))[0], 0)
+        self.assertEqual(self.gaps("a.rs", cmd=("true",))[0], 1)
 
     def test_failing_or_missing_setup_is_not_an_answer(self):
         self.write(price__py=CODE, test_price__py="raise SystemExit(1)\n")

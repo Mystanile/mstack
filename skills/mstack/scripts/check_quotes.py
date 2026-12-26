@@ -17,7 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-QUOTE = re.compile(r"\s*(?:[-*]\s+)?>\s*`?([^|`]+?):(\d+)(?:-\d+)?`?\s*\|(.*)")
+QUOTE = re.compile(r"\s*(?:[-*]\s+)?>\s*`?([^|`]+?):(\d{1,9})(?:-\d+)?`?\s*\|(.*)")
 CLEAN = re.compile(r"\s*(?:[-*]\s+)?clean:\s*(.+)", re.I)
 NEARBY = 3  # how far off a line number can be
 AROUND = 4  # lines of code to show on each side

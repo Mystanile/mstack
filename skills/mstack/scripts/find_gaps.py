@@ -7,14 +7,16 @@ throwaway copy of the repo, so your files are not edited. Needs Python 3.9+ and 
 
 WARNING: the broken code really runs. Do not use this on code that deletes files, spends money, or
 reaches a live service, unless the tests replace those parts with fakes. Installed packages
-(node_modules, virtual environments) are linked, not copied, so a test that writes there changes the originals.
+(node_modules, virtual environments) are linked, not copied. A test that writes there, or through a link
+that leaves the repo, changes the originals, as in a normal test run.
 
   find_gaps.py [--base REF] [--copy PATH]... [FILE]... -- <test command>
   find_gaps.py src/price.py -- python3 -m unittest tests.test_price
   find_gaps.py -- npm test          checks only the lines that this branch changed
 
 Each break is one run of the test command, so use the fastest command that covers the files.
-Except in Python, a break that does not compile counts as noticed.
+Except in Python, a break that does not compile counts as noticed, and text with unusual quotes
+(such as %q in Ruby, or an apostrophe in JSX) can be taken for code.
 
 Exit 0: the tests noticed every break.
 Exit 1: gaps found. Some are harmless, because the break cannot change any result.
@@ -38,7 +40,10 @@ from prove_test import (TEST_PATH, SetupError, find_base, git, make_copy, paths,
 CODE = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".c", ".h", ".cc", ".cpp", ".hpp", ".ino", ".cs",
         ".java", ".kt", ".swift", ".go", ".rs", ".rb", ".php", ".dart", ".lua", ".vue", ".svelte"}
 CONTINUES = re.compile(r"\s*([)}\]{]|</|(end|else|elif|except|finally|catch|rescue|ensure)\b)")
-TEXT = r"""/\*.*?(?:\*/|\Z)|<!--.*?-->|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|"""
+INSIDE = r"[$#]\{(?:[^{}]|\{[^{}]*\})*\}"  # code inside a text, as in `${price * 2}`
+STRING = (r'''\bR"(?P<cpp>[^()\s\\]*)\(.*?\)(?P=cpp)"|\br(?P<rust>\#+)".*?"(?P=rust)|""".*?"""'''
+          r"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|\$\{(?:[^{}]|\{[^{}]*\})*\}|\$(?!\{)|[^`\\$])*`""")
+COMMENT = r"/\*.*?(?:\*/|\Z)|<!--.*?-->"
 LINE_COMMENT = {".rb": r"#[^\n]*", ".lua": r"--[^\n]*", ".php": r"(?://|#)[^\n]*"}
 FLIPS = {"===": "!==", "!==": "===", "==": "!=", "!=": "==", "<": "<=", "<=": "<", ">": ">=", ">=": ">",
          "&&": "||", "||": "&&", "and": "or", "or": "and", "+": "-", "-": "+",
@@ -54,8 +59,14 @@ def indent(line):
 def hide_text(name, source):
     """The lines of the source, with every character in a string or a comment turned into \\0."""
     if not name.endswith(".py"):
-        pattern = TEXT + LINE_COMMENT.get(Path(name).suffix, r"//[^\n]*")
-        return re.sub(pattern, lambda m: re.sub(r"[^\n]", "\0", m[0]), source, flags=re.S).split("\n")
+        comment = COMMENT + "|" + LINE_COMMENT.get(Path(name).suffix, r"//[^\n]*")
+
+        def hide(m):
+            parts = re.split(f"({INSIDE})", m[0]) if m["string"] else [m[0]]
+            parts[::2] = [re.sub(r"[^\n]", "\0", text) for text in parts[::2]]
+            parts[1::2] = ["\0\0" + "\n".join(hide_text(name, code[2:-1])) + "\0" for code in parts[1::2]]
+            return "".join(parts)
+        return re.sub(f"(?P<string>{STRING})|{comment}", hide, source, flags=re.S).split("\n")
     lines = source.split("\n")
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
         if token.type == tokenize.COMMENT or "STRING" in tokenize.tok_name[token.type]:
@@ -119,7 +130,8 @@ def breaks(name, source, wanted):
         if not wanted.issuperset(range(first, last)) or first in gone:
             continue
         space = lines[first][:len(lines[first]) - len(lines[first].lstrip())]
-        if broken := build(first, last, [space + "pass"] if python else []):
+        broken = build(first, last, [space + "pass"] if python else [])
+        if broken is not None:  # it can be empty
             yield first, last, "can be taken out: " + lines[first].strip(), broken, gone
     for i in sorted(wanted):
         for new in flips(lines[i], code[i]):
