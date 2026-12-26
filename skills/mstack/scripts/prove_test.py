@@ -15,6 +15,7 @@ Exit 1: the test still passes without the fix, so the test or the fix is wrong.
 Exit 2: cannot tell (bad setup, or the test fails even with the fix).
 """
 import argparse
+import functools
 import os
 import re
 import shutil
@@ -77,8 +78,8 @@ def user_path(root, text):
     """Turn a path option into the form git prints, relative to the repo root."""
     full = Path(os.path.normpath(root / text))
     rel = os.path.relpath(full.parent.resolve() / full.name, root)
-    if rel == "." or rel.startswith("..") or not os.path.lexists(root / rel):
-        raise SetupError(f"{text} is not a file or folder in this repo (paths start at the repo root)")
+    if rel == "." or rel.startswith("..") or not exists(root, rel):
+        raise SetupError(f"{text} is not a file or folder in this repo (paths start at the repo root, and case matters)")
     return rel
 
 
@@ -86,9 +87,19 @@ def under(path, options):
     return any(path == o or path.startswith(o + "/") for o in options)
 
 
-def is_file(path):
+@functools.lru_cache(maxsize=None)
+def names(folder):
+    return frozenset(os.listdir(folder)) if folder.is_dir() else frozenset()
+
+
+def exists(root, rel):
     """Exact-case check, because macOS says Foo.py exists when only foo.py does."""
-    return (path.is_symlink() or path.is_file()) and path.name in os.listdir(path.parent)
+    path = root
+    for part in rel.split("/"):
+        if part not in names(path):
+            return False
+        path = path / part
+    return True
 
 
 def check_inside(dst, dest):
@@ -113,8 +124,9 @@ def make_copy(root, base, dest, changed, links, copies):
                     break
                 parent.rmdir()
     for rel in sorted(changed):
-        if is_file(root / rel):  # not a deleted file, a submodule, or a nested repo
-            place(root / rel, dest / rel, dest)
+        src = root / rel
+        if exists(root, rel) and (src.is_symlink() or src.is_file()):  # not a submodule or a nested repo
+            place(src, dest / rel, dest)
     for rel in sorted(copies):
         place(root / rel, dest / rel, dest)
     for rel in sorted(links):
@@ -178,7 +190,7 @@ def prove(args, command):
     changed |= {p for p in untracked if not dep_root(root, p)}
     links = {d for p in untracked + ignored if (d := dep_root(root, p)) and not under(d, copies)}
 
-    tests = {p for p in changed if under(p, test_files) or (TEST_PATH.search(p) and not under(p, fix_files))}
+    tests = {p for p in changed if (under(p, test_files) or TEST_PATH.search(p)) and not under(p, fix_files)}
     fix = changed - tests
     print(f"base:  {base[:10]}")
     print("tests:", ", ".join(sorted(tests)) or "none")

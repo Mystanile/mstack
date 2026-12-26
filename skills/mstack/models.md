@@ -48,6 +48,6 @@ git read-tree HEAD && git add -A && git commit-tree "$(git write-tree)" -p HEAD 
 unset GIT_INDEX_FILE
 ```
 
-It prints a commit id. Give the helpers `git diff HEAD <id>`, and have them run `git checkout --detach <id>` in their own worktree.
+It prints a commit id. In the brief, use `git diff <id>^ <id>`, and have them run `git checkout --detach <id>` in their own worktree.
 
 Never pass a flag that turns off the sandbox or the permission checks. If the sandbox blocks a helper, request approval for that one command if your tool can. Otherwise use your own subagents on a different model, and report that no other company reviewed the work.

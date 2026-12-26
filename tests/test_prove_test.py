@@ -1,4 +1,5 @@
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -147,6 +148,34 @@ class ProveTest(unittest.TestCase):
         code, out = self.prove(cmd=[sys.executable, "../test_add.py"], cwd=self.repo / "pkg")
         self.assertEqual(code, 0, out)
 
+    def test_fix_file_inside_a_test_folder(self):
+        self.write("checks/helper.py", "x = 1\n")
+        self.commit()
+        self.write("checks/helper.py", "x = 2\n")
+        self.fix()
+        self.write("checks/verify.py", "from helper import x\nassert x == 2\n")
+        code, out = self.prove("--test-file", "checks", "--fix-file", "checks/helper.py",
+                               cmd=[sys.executable, "checks/verify.py"])
+        self.assertEqual(code, 0, out)
+
+    def test_case_only_folder_rename(self):
+        self.write("Sub/a.py", "")
+        self.commit()
+        self.git("mv", "Sub/a.py", "sub/a.py")
+        self.write("test_add.py", "import os\nassert 'sub' in os.listdir('.')\n")
+        code, out = self.prove()
+        self.assertEqual(code, 0, out)
+
+    def test_option_with_wrong_case_is_refused(self):
+        self.write("tests/helper.py", "x = 1\n")
+        self.commit()
+        self.write("tests/helper.py", "x = 2\n")
+        self.fix()
+        self.write("tests/test_x.py", "from helper import x\nassert x == 2\n")
+        cmd = [sys.executable, "tests/test_x.py"]
+        self.assertEqual(self.prove("--fix-file", "Tests/helper.py", cmd=cmd)[0], 2)
+        self.assertEqual(self.prove("--fix-file", "tests/helper.py", cmd=cmd)[0], 0)
+
     def test_file_with_a_strange_name(self):
         self.fix()
         self.write("test_add.py", GOOD)
@@ -264,17 +293,25 @@ class ProveTest(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, name + r.stdout + r.stderr)
 
     def test_terminate_cleans_up(self):
+        self.stop_with(signal.SIGTERM)
+
+    def test_ctrl_c_cleans_up(self):
+        self.stop_with(signal.SIGINT)
+
+    def stop_with(self, sig):
         self.fix()
         self.write("test_add.py", "import time\nopen('started', 'w')\ntime.sleep(60)\n")
         with tempfile.TemporaryDirectory() as tmp:
             p = subprocess.Popen([sys.executable, SCRIPT, "--", sys.executable, "test_add.py"], cwd=self.repo,
-                                 env={**os.environ, "TMPDIR": tmp}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                 env={**os.environ, "TMPDIR": tmp}, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
             for _ in range(200):
                 if list(Path(tmp).rglob("started")):
                     break
                 time.sleep(0.05)
-            p.terminate()
-            self.assertEqual(p.wait(10), 2)
+            p.send_signal(sig)
+            err = p.communicate(timeout=10)[1]
+            self.assertEqual(p.returncode, 2)
+            self.assertNotIn(b"Traceback", err)
             self.assertEqual(os.listdir(tmp), [])
 
     def test_case_only_rename(self):
