@@ -73,4 +73,4 @@ If the reviewer cannot run, try the next one in `models.md`. If no other company
 
 ## Report
 
-Lead with what works now. Then, briefly: the check and its output, bugs fixed with their proof, choices you made that the user may want to change, and anything that did not run. Never call it bug free. Do not end with a question, unless one of the stop rules above applies.
+Lead with what works now. Then, briefly: the check and its output, bugs fixed with their proof, choices you made that the user may want to change, and anything that did not run. Do not list findings that you dropped. Never call it bug free. Do not end with a question, unless one of the stop rules above applies.
