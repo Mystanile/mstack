@@ -42,7 +42,7 @@ You are the builder, unless `models.md` names a different one that you can start
 
 1. **Investigate.** Say the goal in one sentence, and the command that will prove it. For a bug, run something that shows the bug before you edit, then rule out causes by running things until one is left.
 2. **Check the design**, only if the change adds a dependency, a public interface, stored data, or a new structure. Send the reviewer the goal and your design in ten lines or fewer. Start on the parts that do not depend on the answer.
-3. **Build** the smallest change that fixes the cause. Commit on a branch, never on the user's uncommitted work.
+3. **Build** the smallest change that fixes the cause. Commit on a branch. If the user has uncommitted changes, leave them alone and work in a new worktree.
 4. **Prove it.** Run the check on the real thing. For each bug fix, write a test, then run it with the fix taken out:
    `python3 <this folder>/scripts/prove_test.py -- <test command>`
    Exit 0 is proof, if the failure it prints is the bug. Exit 1 means the test passes without the fix: the test is wrong, and maybe the fix, so go back to step 1. Exit 2 means the setup is wrong. If the test shares a file with the fix, take the fix out by hand in a scratch worktree instead.
@@ -69,7 +69,7 @@ If the reviewer cannot run, try the next one in `models.md`. If no other company
 - **Hackathon.** A working demo comes first. One review round at the end of each feature, on the demo path only. If a part takes too long, fake it, label the fake in the code and the README, and move on.
 - **Project.** The full loop.
 - **Open source.** Read the contributing guide and its rules on AI first. Match the code around you, change nothing extra, and run the project's own checks. Prepare the branch and the pull request text. Open it only if the user asked for that.
-- **Review only.** Steps 5 and 6. Do not edit.
+- **Review only.** Steps 5 and 6. Do not edit or commit. For uncommitted work, use the snapshot in `models.md`.
 
 ## Report
 

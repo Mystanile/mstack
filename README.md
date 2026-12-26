@@ -48,7 +48,7 @@ You can use `prove_test.py` without the rest. It needs Python 3.9 or later and g
 python3 skills/mstack/scripts/prove_test.py -- npx vitest run src/auth.test.ts
 ```
 
-It makes two temporary copies of your repository, one with the fix and one without. The test must pass in the first and fail in the second. It does not edit your working folder.
+It makes two temporary copies of your repository, one with the fix and one without. The test must pass in the first and fail in the second. The script does not edit your working folder. It links installed packages such as `node_modules` instead of copying them, so a test that writes there changes the originals, as in a normal run.
 
 | Exit code | Meaning |
 | --- | --- |

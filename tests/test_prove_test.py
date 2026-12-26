@@ -131,12 +131,12 @@ class ProveTest(unittest.TestCase):
         self.assertEqual(self.prove()[0], 0)
         self.assertEqual((self.repo / "web/node_modules/dep/x.txt").read_text(), "keep")
 
-    def test_ignored_file_needs_link(self):
+    def test_ignored_file_needs_copy(self):
         self.write("secret.txt", "s")
         self.fix()
         self.write("test_add.py", "open('secret.txt')\n" + GOOD)
         self.assertEqual(self.prove()[0], 2)
-        self.assertEqual(self.prove("--link", "secret.txt")[0], 0)
+        self.assertEqual(self.prove("--copy", "secret.txt")[0], 0)
 
     def test_runs_from_a_subfolder(self):
         self.write("pkg/keep.txt", "")
@@ -151,6 +151,107 @@ class ProveTest(unittest.TestCase):
         self.write("test_add.py", GOOD)
         self.write("naïve file\n.txt", "x")
         self.assertEqual(self.prove()[0], 0)
+
+    def test_unpushed_commits_on_main_are_not_part_of_the_fix(self):
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.write("feature.py", "x = 1\n")
+        self.commit()
+        self.git("checkout", "-qb", "fix")
+        self.write("feature.py", "x = 2\n")
+        self.write("test_add.py", "import feature\n")
+        self.commit()
+        code, out = self.prove()
+        self.assertEqual(code, 1, out)
+
+    def test_test_file_spelling_and_folders(self):
+        self.fix()
+        self.write("tests/test_other.py", "")
+        self.write("checks/verify.py", "")
+        for spelling in ("./checks/verify.py", "checks", "checks/", str(self.repo / "checks")):
+            code, out = self.prove("--test-file", spelling, cmd=[sys.executable, "checks/verify.py"])
+            self.assertEqual(code, 1, spelling + out)
+        self.assertEqual(self.prove("--test-file", "../x")[0], 2)
+
+    def test_source_folder_named_venv(self):
+        self.write("pkg/a.py", "")
+        self.commit()
+        self.write("pkg/a.py", "# changed")
+        self.write("pkg/venv/helper.py", "x = 1\n")
+        self.write("test_add.py", "from pkg.venv.helper import x\n")
+        code, out = self.prove()
+        self.assertEqual(code, 0, out)
+
+    def test_never_writes_through_a_symlink(self):
+        with tempfile.TemporaryDirectory() as outside:
+            (Path(outside) / "test_a.py").write_text("mine")
+            (self.repo / "sub").symlink_to(outside)
+            self.commit()
+            (self.repo / "sub").unlink()
+            self.write("sub/test_a.py", "from add import add\nassert add(2, 2) == 4\n")
+            self.fix()
+            self.prove(cmd=[sys.executable, "sub/test_a.py"])
+            self.assertEqual((Path(outside) / "test_a.py").read_text(), "mine")
+            self.assertEqual(len(os.listdir(outside)), 1)
+
+    def test_copied_files_do_not_leak_between_runs(self):
+        self.write("secret.txt", "0")
+        self.fix()
+        self.write("test_add.py", "from add import add\nif add(2, 2) == 4: open('secret.txt', 'w').write('4')\n"
+                                  "assert open('secret.txt').read() == '4'\n")
+        code, out = self.prove("--copy", "secret.txt")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.repo / "secret.txt").read_text(), "0")
+
+    def test_copy_never_writes_through_a_symlink(self):
+        with tempfile.TemporaryDirectory() as outside:
+            (Path(outside) / "f").write_text("mine")
+            (self.repo / "one").symlink_to(Path(outside) / "f")
+            self.write("dir/keep", "")
+            (self.repo / "dir/two").symlink_to(Path(outside) / "f")
+            self.commit()
+            (self.repo / "one").unlink()
+            (self.repo / "dir/two").unlink()
+            self.write("one", "new")
+            self.write("dir/two", "new")
+            self.git("update-index", "--assume-unchanged", "one", "dir/two")
+            self.fix()
+            self.write("test_add.py", GOOD)
+            self.prove("--copy", "one", "--copy", "dir")
+            self.assertEqual((Path(outside) / "f").read_text(), "mine")
+
+    def test_copy_must_not_bring_the_fix_back(self):
+        self.write("src/a.py", "")
+        self.commit()
+        self.write("src/a.py", "x = 1\n")
+        self.write("test_add.py", "from src.a import x\n")
+        self.assertEqual(self.prove("--copy", "src")[0], 2)
+
+    def test_real_virtual_environment_is_linked(self):
+        subprocess.run([sys.executable, "-m", "venv", "--without-pip", self.repo / ".venv"], check=True)
+        self.fix()
+        self.write("test_add.py", GOOD)
+        code, out = self.prove(cmd=[".venv/bin/python", "test_add.py"])
+        self.assertEqual(code, 0, out)
+        self.assertNotIn(".venv", out.split("with-fix")[0])
+
+    def test_case_only_rename(self):
+        self.write("Foo.py", "")
+        self.commit()
+        self.git("mv", "Foo.py", "foo.py")
+        self.write("test_add.py", "import os\nassert 'foo.py' in os.listdir('.')\n")
+        code, out = self.prove()
+        self.assertEqual(code, 0, out)
+
+    def test_copy_replaces_an_empty_submodule_folder(self):
+        with tempfile.TemporaryDirectory() as lib:
+            for args in (["init", "-qb", "main"], ["commit", "-qm", "x", "--allow-empty"]):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=lib, check=True)
+            self.git("-c", "protocol.file.allow=always", "submodule", "--quiet", "add", lib, "vendor")
+            self.commit()
+            self.fix()
+            self.write("test_add.py", "open('vendor/.git')\n" + GOOD)
+            code, out = self.prove("--copy", "vendor")
+            self.assertEqual(code, 0, out)
 
 
 if __name__ == "__main__":

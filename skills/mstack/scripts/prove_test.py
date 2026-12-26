@@ -4,9 +4,10 @@
 Runs the test command twice, in two throwaway copies of the repo:
   1. with the fix    -> the test must pass
   2. without the fix -> the test must fail
-Your working folder is never edited. Needs Python 3.9+ and git on macOS or Linux.
+The script never edits your working folder. Installed packages (node_modules, virtual
+environments) are linked, not copied, so a test that writes there changes the originals. Needs Python 3.9+ and git on macOS or Linux.
 
-  prove_test.py [--base REF] [--test-file PATH]... [--fix-file PATH]... [--link PATH]... -- <test command>
+  prove_test.py [--base REF] [--test-file PATH]... [--fix-file PATH]... [--copy PATH]... -- <test command>
   prove_test.py -- npx vitest run src/auth.test.ts
 
 Exit 0: proven.
@@ -23,7 +24,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-DEPS = {"node_modules", ".venv", "venv"}
 TEST_PATH = re.compile(
     r"(^|/)(tests?|__tests__|specs?|e2e|fixtures|testdata|__snapshots__)/"
     r"|(^|/)(test_[^/]+|conftest)\.py$"
@@ -51,44 +51,90 @@ def paths(*args, cwd):
 def find_base(root, wanted):
     if wanted:
         return git("rev-parse", "--verify", f"{wanted}^{{commit}}", cwd=root).strip()
-    for ref in ("origin/HEAD", "origin/main", "origin/master", "main", "master"):
+    found = []
+    for ref in ("main", "master", "origin/HEAD", "origin/main", "origin/master"):
         try:
-            return git("merge-base", ref, "HEAD", cwd=root).strip()
+            base = git("merge-base", ref, "HEAD", cwd=root).strip()
+            found.append((int(git("rev-list", "--count", f"{base}..HEAD", cwd=root)), base))
         except SetupError:
             continue
-    raise SetupError("no main branch found. Pass --base <commit before the fix>.")
+    if not found:
+        raise SetupError("no main branch found. Pass --base <commit before the fix>.")
+    return min(found)[1]  # the closest one, so unpushed commits on main do not count as the fix
 
 
-def dep_root(path):
+def dep_root(root, path):
     """'web/node_modules/x/y.js' -> 'web/node_modules', or None."""
     parts = path.rstrip("/").split("/")
     for i, part in enumerate(parts):
-        if part in DEPS:
-            return "/".join(parts[: i + 1])
+        rel = "/".join(parts[: i + 1])
+        if part == "node_modules" or (root / rel / "pyvenv.cfg").is_file():
+            return rel
     return None
 
 
-def make_copy(root, base, dest, changed, links):
+def user_path(root, text):
+    """Turn a path option into the form git prints, relative to the repo root."""
+    full = Path(os.path.normpath(root / text))
+    rel = os.path.relpath(full.parent.resolve() / full.name, root)
+    if rel == "." or rel.startswith("..") or not os.path.lexists(root / rel):
+        raise SetupError(f"{text} is not a file or folder in this repo (paths start at the repo root)")
+    return rel
+
+
+def under(path, options):
+    return any(path == o or path.startswith(o + "/") for o in options)
+
+
+def is_file(path):
+    """Exact-case check, because macOS says Foo.py exists when only foo.py does."""
+    return (path.is_symlink() or path.is_file()) and path.name in os.listdir(path.parent)
+
+
+def check_inside(dst, dest):
+    """Refuse to follow a symlink out of the copy and into real files."""
+    if not dst.parent.resolve().is_relative_to(dest):
+        raise SetupError(f"{dst.relative_to(dest)} goes through a symlink that leaves the repo")
+
+
+def make_copy(root, base, dest, changed, links, copies):
     git("worktree", "add", "--detach", "-q", str(dest), base, cwd=root)
     # Delete everything first: a file can turn into a folder, and the reverse.
-    for rel in changed:
+    # Sorted, so that a symlink goes before the paths under it.
+    for rel in sorted(changed):
         dst = dest / rel
+        check_inside(dst, dest)
         if dst.is_symlink() or dst.is_file():
             dst.unlink()
             for parent in dst.parents:
                 if parent == dest or any(parent.iterdir()):
                     break
                 parent.rmdir()
-    for rel in changed:
-        src, dst = root / rel, dest / rel
-        if src.is_symlink() or src.is_file():
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst, follow_symlinks=False)
-    for rel in links:
+    for rel in sorted(changed):
+        if is_file(root / rel):  # not a deleted file, a submodule, or a nested repo
+            place(root / rel, dest / rel, dest)
+    for rel in sorted(copies):
+        place(root / rel, dest / rel, dest)
+    for rel in sorted(links):
         dst = dest / rel
-        if not dst.exists() and not dst.is_symlink():
+        check_inside(dst, dest)
+        if not os.path.lexists(dst):
             dst.parent.mkdir(parents=True, exist_ok=True)
             dst.symlink_to(root / rel)
+
+
+def place(src, dst, dest):
+    check_inside(dst, dest)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    # Clear the way first, because copying onto a symlink writes to the file it points to.
+    if dst.is_dir() and not dst.is_symlink():
+        shutil.rmtree(dst)
+    else:
+        dst.unlink(missing_ok=True)
+    if src.is_dir() and not src.is_symlink():
+        shutil.copytree(src, dst, symlinks=True)
+    else:
+        shutil.copy2(src, dst, follow_symlinks=False)
 
 
 def run(command, cwd, timeout):
@@ -122,16 +168,15 @@ def prove(args, command):
     root = Path(git("rev-parse", "--show-toplevel", cwd=here).strip()).resolve()
     base = find_base(root, args.base)
 
+    copies, test_files, fix_files = ([user_path(root, p) for p in given]
+                                     for given in (args.copy, args.test_file, args.fix_file))
     untracked = paths("ls-files", "--others", "--exclude-standard", cwd=root)
     ignored = paths("ls-files", "--others", "--ignored", "--exclude-standard", "--directory", cwd=root)
     changed = set(paths("diff", "--name-only", "--no-renames", base, cwd=root))
-    changed |= {p for p in untracked if not dep_root(p)}
-    links = {d for d in map(dep_root, untracked + ignored) if d} | set(args.link)
-    for rel in [*args.link, *args.test_file, *args.fix_file]:
-        if not (root / rel).exists():
-            raise SetupError(f"{rel} does not exist (paths start at the repo root)")
+    changed |= {p for p in untracked if not dep_root(root, p)}
+    links = {d for p in untracked + ignored if (d := dep_root(root, p)) and not under(d, copies)}
 
-    tests = {p for p in changed if TEST_PATH.search(p)} - set(args.fix_file) | (changed & set(args.test_file))
+    tests = {p for p in changed if under(p, test_files) or (TEST_PATH.search(p) and not under(p, fix_files))}
     fix = changed - tests
     print(f"base:  {base[:10]}")
     print("tests:", ", ".join(sorted(tests)) or "none")
@@ -142,19 +187,22 @@ def prove(args, command):
         raise SetupError("no fix to remove. If it is already committed on main, pass --base <commit before it>. "
                          "If a fixed file is listed as a test above, pass --fix-file.")
 
+    if any(under(p, copies) for p in fix):
+        raise SetupError("--copy covers a file that is part of the fix, so the fix would come back.")
+
     tmp = Path(tempfile.mkdtemp(prefix="mstack-")).resolve()
-    copies = [(tmp / "with-fix", changed), (tmp / "without-fix", tests)]
+    trees = [(tmp / "with-fix", changed), (tmp / "without-fix", tests)]
     codes = []
     try:
-        for dest, files in copies:
-            make_copy(root, base, dest, files, links)
+        for dest, files in trees:
+            make_copy(root, base, dest, files, links, copies)
             print(f"\n{dest.name}: {' '.join(command)}")
             codes.append(run(command, dest / here.relative_to(root), args.timeout))
             if dest.name == "with-fix" and codes[0] != 0:
                 raise SetupError("the test does not pass WITH the fix in a clean copy. Either the fix is "
-                                 "wrong, or the test needs an ignored file (add it with --link).")
+                                 "wrong, or the test needs an ignored file (add it with --copy).")
     finally:
-        for dest, _ in copies:
+        for dest, _ in trees:
             if dest.exists():
                 try:
                     git("worktree", "remove", "--force", str(dest), cwd=root)
@@ -164,8 +212,8 @@ def prove(args, command):
 
     if codes[1] == 0:
         print("\nNOT PROVEN: the test still passes without the fix. The test is wrong, and maybe the fix too.\n"
-              "Also rule out that the test loads code from the original folder (an absolute path, or an\n"
-              "editable install).")
+              "Rule out two other causes: a fixed file is listed as a test above (pass --fix-file), or the\n"
+              "test loads code from the original folder (an absolute path, or an editable install).")
         return 1
     how = f"hung for {args.timeout:g} s" if codes[1] is None else f"exit {codes[1]}"
     print(f"\nPROVEN: passes with the fix, fails without it ({how}).\n"
@@ -180,7 +228,7 @@ def main():
     ap.add_argument("--base", help="commit before the fix (default: where this branch left main)")
     ap.add_argument("--test-file", action="append", default=[], help="extra path to treat as a test")
     ap.add_argument("--fix-file", action="append", default=[], help="path that looks like a test but is not")
-    ap.add_argument("--link", action="append", default=[], help="ignored file or folder the test needs")
+    ap.add_argument("--copy", action="append", default=[], help="ignored file or folder that the test needs")
     ap.add_argument("--timeout", type=float, default=600, help="seconds per run (default 600)")
     args = ap.parse_args(argv[:split])
     command = argv[split + 1:]

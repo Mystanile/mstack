@@ -22,16 +22,32 @@ Do not use a model that bills extra unless the file names it.
 
 **In T3 Code** use `delegate_task` with `isolation: "worktree"`. `orchestrator_capabilities` lists the models. Commit first, because uncommitted edits do not reach the new worktree.
 
-**Anywhere else** give each helper a worktree, and run it in the background from there:
+**Anywhere else** give each helper its own folder, with the brief and the report outside the code:
 
 ```sh
-dir=$(mktemp -d)/copy && git worktree add --detach "$dir" <commit>
-cd "$dir"
-codex exec -s workspace-write -m <model> - < brief.md > report.md           # OpenAI
-claude -p --model <model> --permission-mode auto < brief.md > report.md     # Anthropic
-agy --sandbox --mode auto --model <model> -p "$(cat brief.md)" > report.md  # Google
+job=$(mktemp -d)    # then write the brief to $job/brief.md
+git worktree add --detach "$job/copy" <commit>
+cd "$job/copy"
+# OpenAI
+codex exec -s workspace-write -m <model> - < ../brief.md > ../report.md &
+# Anthropic
+claude -p --model <model> --permission-mode auto < ../brief.md > ../report.md &
+# Google
+agy --sandbox --mode auto --model <model> -p "$(cat ../brief.md)" > ../report.md &
 ```
 
-Keep `brief.md` and `report.md` outside the worktree. Remove the worktree when the round ends: `git worktree remove --force "$dir"`.
+When you have read the report, run `git worktree remove --force "$job/copy"`.
+
+## Reviewing uncommitted work
+
+If the user only wants a review, do not commit for them. Make a snapshot that touches no branch, no staging area, and no file:
+
+```sh
+export GIT_INDEX_FILE=$(mktemp -d)/index
+git read-tree HEAD && git add -A && git commit-tree "$(git write-tree)" -p HEAD -m snapshot
+unset GIT_INDEX_FILE
+```
+
+It prints a commit id. Give the helpers `git diff HEAD <id>`, and have them run `git checkout --detach <id>` in their own worktree.
 
 Never pass a flag that turns off the sandbox or the permission checks.
