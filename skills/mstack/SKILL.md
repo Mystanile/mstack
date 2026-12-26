@@ -62,7 +62,7 @@ Every code change gets the reviewer, however small. The tester can be skipped fo
 
 Add one line for the tester: `Focus on edge cases: empty, huge, repeated, out of order, interrupted, and wrong-type input.`
 
-If the reviewer cannot run, try the next one in `models.md`. If no other company's model works, use a different model from the same company and say so in the report. Never count your own review.
+If the reviewer cannot run or runs out of quota, keep the failing tests it already wrote, and try the next one in `models.md`. If no other company's model works, use a different model from the same company and say so in the report. Never count your own review.
 
 ## What kind of work
 

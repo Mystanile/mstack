@@ -177,6 +177,14 @@ class ProveTest(unittest.TestCase):
         self.assertEqual(self.prove("--fix-file", "Tests/helper.py", cmd=cmd)[0], 2)
         self.assertEqual(self.prove("--fix-file", "tests/helper.py", cmd=cmd)[0], 0)
 
+    def test_fix_file_can_be_a_deleted_file(self):
+        self.write("ab_test.py", "")
+        self.commit()
+        (self.repo / "ab_test.py").unlink()
+        self.write("test_add.py", "import os\nassert not os.path.exists('ab_test.py')\n")
+        code, out = self.prove("--fix-file", "ab_test.py")
+        self.assertEqual(code, 0, out)
+
     def test_file_with_a_strange_name(self):
         self.fix()
         self.write("test_add.py", GOOD)

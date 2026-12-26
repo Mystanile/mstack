@@ -74,11 +74,11 @@ def dep_root(root, path):
     return None
 
 
-def user_path(root, text):
+def user_path(root, text, changed=()):
     """Turn a path option into the form git prints, relative to the repo root."""
     full = Path(os.path.normpath(root / text))
     rel = os.path.relpath(full.parent.resolve() / full.name, root)
-    if rel == "." or rel.startswith("..") or not exists(root, rel):
+    if rel == "." or rel.startswith("..") or not (exists(root, rel) or any(under(p, [rel]) for p in changed)):
         raise SetupError(f"{text} is not a file or folder in this repo (paths start at the repo root, and case matters)")
     return rel
 
@@ -182,12 +182,13 @@ def prove(args, command):
     root = Path(git("rev-parse", "--show-toplevel", cwd=here).strip()).resolve()
     base = find_base(root, args.base)
 
-    copies, test_files, fix_files = ([user_path(root, p) for p in given]
-                                     for given in (args.copy, args.test_file, args.fix_file))
     untracked = paths("ls-files", "--others", "--exclude-standard", cwd=root)
     ignored = paths("ls-files", "--others", "--ignored", "--exclude-standard", "--directory", cwd=root)
     changed = set(paths("diff", "--name-only", "--no-renames", base, cwd=root))
     changed |= {p for p in untracked if not dep_root(root, p)}
+    copies = [user_path(root, p) for p in args.copy]
+    test_files = [user_path(root, p, changed) for p in args.test_file]
+    fix_files = [user_path(root, p, changed) for p in args.fix_file]
     links = {d for p in untracked + ignored if (d := dep_root(root, p)) and not under(d, copies)}
 
     tests = {p for p in changed if (under(p, test_files) or TEST_PATH.search(p)) and not under(p, fix_files)}
