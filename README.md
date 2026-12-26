@@ -23,6 +23,10 @@ In Codex, type `$mstack`. New Codex versions do not show skill descriptions to t
 
 mstack works best in T3 Code, where one chat can hand work to models from several companies. The Codex sandbox blocks commits and other agent programs by default. There, mstack still fixes and proves the bug, but the outside review does not run unless you approve those commands. The report says so.
 
+## Check that it understood you
+
+The install also adds a second, very small skill. Type `/in-your-own-words` (`$in-your-own-words` in Codex) before a long or messy request. The agent says back what it thinks you want, changes nothing, and waits for your correction. mstack never starts it by itself.
+
 ## When it stops
 
 mstack makes choices that you can undo, and lists them at the end. It stops only before an action that cannot be undone or that reaches other people. Examples are a force-push, a production deploy, deleted data, spent money, or a pull request to a repository that is not yours.
@@ -62,7 +66,7 @@ Run `prove_test.py --help` for the options. It cannot separate a test from a fix
 
 ## Safety
 
-The skill is three files that you can read in a few minutes. The script uses only the Python standard library and makes no network calls. It does run the test command that you give it, with your permissions. Reviewers work in separate git worktrees. mstack tells agents not to turn off a sandbox, but instructions are not a guarantee, so keep your own permission settings on.
+mstack is three files that you can read in a few minutes. The script uses only the Python standard library and makes no network calls. It does run the test command that you give it, with your permissions. Reviewers work in separate git worktrees. mstack tells agents not to turn off a sandbox, but instructions are not a guarantee, so keep your own permission settings on.
 
 ## Tests
 
@@ -72,6 +76,6 @@ python3 -m unittest discover -s tests
 
 ## Credits
 
-The method comes from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by [Lauren Tan](https://github.com/poteto): reproduce first, keep the change small, and let other models try to break it. The split between strong and cheap models, and the idea of a script that runs new tests without the fix, come from [ostack](https://github.com/omaribrahim6/ostack) by [Omar Ibrahim](https://github.com/omaribrahim6). Both are MIT licensed. The text and code here are new.
+The method comes from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by [Lauren Tan](https://github.com/poteto): reproduce first, keep the change small, and let other models try to break it. The split between strong and cheap models, and the idea of a script that runs new tests without the fix, come from [ostack](https://github.com/omaribrahim6/ostack) by [Omar Ibrahim](https://github.com/omaribrahim6). The idea for `in-your-own-words` is the pstack skill of the same name. Both are MIT licensed. The text and code here are new.
 
 If you want 22 playbooks and long unattended runs, use pstack. If you want the cheapest reviews, use ostack.
