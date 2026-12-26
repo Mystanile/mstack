@@ -45,6 +45,12 @@ def git(*args, cwd):
     return r.stdout
 
 
+def forget_git_env():
+    """Git hooks set variables such as GIT_DIR, which would point the copies at the user's own repo."""
+    for name in git("rev-parse", "--local-env-vars", cwd=None).split():
+        os.environ.pop(name, None)
+
+
 def paths(*args, cwd):
     return [p for p in git(*args, "-z", cwd=cwd).split("\0") if p]
 
@@ -112,6 +118,7 @@ def make_copy(root, base, dest, changed, links, copies):
     # A clone, not a worktree: it needs no write access to the user's .git folder.
     git("clone", "-q", "--shared", "--no-checkout", str(root), str(dest), cwd=root)
     git("checkout", "-q", "--detach", base, cwd=dest)
+    git("remote", "remove", "origin", cwd=dest)  # it is the user's repo, and a test can push
     # Delete everything first: a file can turn into a folder, and the reverse.
     # Sorted, so that a symlink goes before the paths under it.
     for rel in sorted(changed):
@@ -197,6 +204,7 @@ def remove(tmp):
 
 
 def prove(args, command):
+    forget_git_env()
     here = Path.cwd().resolve()
     root = Path(git("rev-parse", "--show-toplevel", cwd=here).strip()).resolve()
     base = find_base(root, args.base)

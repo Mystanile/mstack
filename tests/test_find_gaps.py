@@ -1,7 +1,9 @@
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "skills/mstack/scripts"
@@ -125,6 +127,15 @@ class FindGaps(unittest.TestCase):
         self.commit()
         self.assertEqual(self.gaps("a.rs", cmd=("grep", "-q", "A", "a.rs"))[0], 0)
         self.assertEqual(self.gaps("a.rs", cmd=("true",))[0], 1)
+
+    def test_git_settings_of_a_hook_do_not_reach_the_copy(self):
+        self.write(price__py=CODE, test_price__py=STRONG)
+        self.commit()
+        head = (self.repo / ".git/HEAD").read_text()
+        with unittest.mock.patch.dict(os.environ, GIT_DIR=str(self.repo / ".git"), GIT_WORK_TREE=str(self.repo)):
+            code, out = self.gaps("price.py")
+        self.assertEqual((self.repo / ".git/HEAD").read_text(), head)
+        self.assertEqual(code, 0, out)
 
     def test_failing_or_missing_setup_is_not_an_answer(self):
         self.write(price__py=CODE, test_price__py="raise SystemExit(1)\n")

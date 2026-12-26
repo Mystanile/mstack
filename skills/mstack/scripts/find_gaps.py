@@ -34,8 +34,8 @@ import time
 import tokenize
 from pathlib import Path
 
-from prove_test import (TEST_PATH, SetupError, find_base, git, make_copy, paths, remove, run, survey,
-                        user_path)
+from prove_test import (TEST_PATH, SetupError, find_base, forget_git_env, git, make_copy, paths, remove,
+                        run, survey, user_path)
 
 CODE = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".c", ".h", ".cc", ".cpp", ".hpp", ".ino", ".cs",
         ".java", ".kt", ".swift", ".go", ".rs", ".rb", ".php", ".dart", ".lua", ".vue", ".svelte"}
@@ -148,6 +148,7 @@ def changed_lines(root, base, rel):
 
 
 def find(args, command):
+    forget_git_env()
     here = Path.cwd().resolve()
     root = Path(git("rev-parse", "--show-toplevel", cwd=here).strip()).resolve()
     base = find_base(root, args.base) if args.base or not args.files else git("rev-parse", "HEAD", cwd=root).strip()

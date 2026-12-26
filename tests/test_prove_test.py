@@ -338,6 +338,20 @@ class ProveTest(unittest.TestCase):
             self.assertNotIn(b"Traceback", err)
             self.assertEqual(os.listdir(tmp), [])
 
+    def test_git_settings_of_a_hook_do_not_reach_the_copies(self):
+        self.git("checkout", "-qb", "fix")
+        self.fix()
+        self.write("test_add.py", GOOD)
+        self.commit()
+        head = (self.repo / ".git/HEAD").read_text()
+        with unittest.mock.patch.dict(os.environ, GIT_DIR=str(self.repo / ".git"), GIT_WORK_TREE=str(self.repo),
+                                      GIT_INDEX_FILE=str(self.repo / ".git/index")):
+            code, out = self.prove()
+        self.assertEqual((self.repo / ".git/HEAD").read_text(), head)
+        self.assertEqual(code, 0, out)
+        self.assertIn("wrong sum", out)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
     def test_case_only_rename(self):
         self.write("Foo.py", "")
         self.commit()

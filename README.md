@@ -105,7 +105,7 @@ python3 evals/review.py my-results --seats luna-xhigh,haiku
 
 ## Safety
 
-mstack is three text files and three scripts. The scripts use only the Python standard library and make no network calls. Two of them run the test command that you give them, with your permissions. Reviewers work in separate git worktrees. mstack tells agents not to turn off a sandbox, but instructions are not a guarantee, so keep your own permission settings on.
+mstack is three text files and three scripts. Those three scripts use only the Python standard library and make no network calls. (`evals/review.py` is not part of the install. It downloads the test cases from GitHub and starts the models that you name.) Two of the three run the test command that you give them, with your permissions. Reviewers work in separate git worktrees. mstack tells agents not to turn off a sandbox, but instructions are not a guarantee, so keep your own permission settings on.
 
 ## Tests
 
