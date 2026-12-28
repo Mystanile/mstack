@@ -242,7 +242,8 @@ class ProveTest(unittest.TestCase):
             self.write("sub/test_a.py", "import sys; sys.path.insert(0, '.')\nfrom add import add\nassert add(2, 2) == 4\n")
             self.fix()
             code, out = self.prove(cmd=[sys.executable, "sub/test_a.py"])
-            self.assertEqual(code, 0, out)
+            self.assertEqual(code, 2, out)
+            self.assertIn("goes through a symlink", out)
             self.assertEqual((Path(outside) / "test_a.py").read_text(), "mine")
             self.assertEqual(len(os.listdir(outside)), 1)
 
