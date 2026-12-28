@@ -19,7 +19,7 @@ In a hackathon, do only steps 1 and 5. In an old project, make each rule fail fo
 
 The user gives a list of tasks. You run the list, and other agents write the code. Asking for a queue covers a branch for each task. If the user owns the repository, it also covers pushing the branches and opening pull requests. It does not cover merging.
 
-**Split.** Write one line for each task: the goal, the command that proves it, and the files it probably changes. Look for tasks with one shared cause and make them one task. Tasks that change the same files, or need each other, run one after the other. Each branch starts from the newest main branch, never from another task's branch. Keep the table in the notes ("Notes" in `guides.md`): task, branch, commit, state, and what it waits for.
+**Split.** Write one line for each task: the goal, the command that proves it, and the files it probably changes. If tasks have one shared cause, or one cannot work without the other, make them one task. Tasks that change different parts of the same file can still run at the same time. Each branch starts from the newest main branch, never from another task's branch, so the user can take or refuse each one alone. Keep the table in the notes ("Notes" in `guides.md`): task, branch, commit, state, and what it waits for.
 
 **Build.** Start one builder for each task, in its own worktree, at most three at a time. More than that needs a yes from the user, because each one costs a full round of reviews. The brief:
 
