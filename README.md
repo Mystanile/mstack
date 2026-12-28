@@ -1,6 +1,6 @@
 # mstack
 
-A skill (an instruction file for coding agents) that lets an agent finish a coding task alone and prove that its fixes work. It runs in Claude Code, Codex and T3 Code.
+A skill that lets an agent finish a coding task alone and prove that its fixes work. It runs in Claude Code, Codex and T3 Code.
 
 1. A strong model finds the cause and writes the code.
 2. A model from another company reviews it, and a cheaper model hunts edge cases.
