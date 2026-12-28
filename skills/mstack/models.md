@@ -4,23 +4,27 @@ If `~/.config/mstack/models.md` exists, it decides. It has one line per role, be
 
 ```text
 builder: Claude Opus
-reviewer: Gemini 4 Hydrogen (high), GPT-6-Luna (xhigh)
-tester: GPT-6-Luna (medium), Claude Haiku
+reviewer: GPT-6.3-Astra (medium), Claude Opus
+tester: GPT-6.1-Terra (high), Claude Sonnet
+reader: GPT-6-Luna (medium), Claude Haiku
 local: ollama run qwen3
 ```
 
+The word in brackets is the reasoning effort. For the reviewer, skip every model from the builder's company while another one works.
+
 If the file is missing, pick from what this machine has. Do not ask:
 
-- **Builder:** the strongest coding model, usually the newest Opus.
-- **Reviewer:** the strongest model from a company other than the builder's. A second reviewer is optional and can be from the builder's company.
-- **Tester:** the cheapest model that can run commands, and not the reviewer.
+- **Builder:** the strongest coding model, usually the newest Opus. If the user runs this chat on another company's strongest model, that one builds.
+- **Reviewer:** the strongest model from a company other than the builder's, at medium effort. Do not save here: a weak reviewer misses most bugs.
+- **Tester:** a middle model that can run commands, such as Terra or Sonnet, and not the reviewer. It costs a fraction of the strongest one.
+- **Reader:** the cheapest model, such as Luna or Haiku. It reads many files, shortens logs, and repeats simple steps. It reviews only when nothing better works, and then the report says so.
 - **Local:** optional. A plain local model only reads text, so use it to list edge cases or shorten logs. The tester must still run whatever it suggests. If it does not answer, go on without it.
 
 Do not use a model that bills extra unless the file names it.
 
 ## Starting a helper
 
-**In T3 Code** use `delegate_task` with `isolation: "worktree"`. `orchestrator_capabilities` lists the models. Commit first, because uncommitted edits do not reach the new worktree.
+**In T3 Code** use `delegate_task` with `isolation: "worktree"`. `orchestrator_capabilities` lists the models and their options. Set the effort yourself, because the default can be low. Commit first, because uncommitted edits do not reach the new worktree.
 
 **Anywhere else** give each helper its own folder, with the brief and the report outside the code:
 
@@ -29,9 +33,9 @@ job=$(mktemp -d)    # then write the brief to $job/brief.md
 git worktree add --detach "$job/copy" <commit>
 cd "$job/copy"
 # OpenAI
-codex exec -s workspace-write -m <model> - < ../brief.md > ../report.md &
+codex exec -s workspace-write -m <model> -c model_reasoning_effort=<effort> - < ../brief.md > ../report.md &
 # Anthropic
-claude -p --model <model> --permission-mode auto < ../brief.md > ../report.md &
+claude -p --model <model> --effort <effort> --permission-mode auto < ../brief.md > ../report.md &
 # Google
 agy --sandbox --mode auto --model <model> -p "$(cat ../brief.md)" > ../report.md &
 ```
@@ -50,7 +54,7 @@ unset GIT_INDEX_FILE
 
 It prints a commit id. In the brief, use `git diff <id>^ <id>`, and have them run `git checkout --detach <id>` in their own worktree.
 
-**A local model in LM Studio** can be a full reviewer or tester, because Codex can run it as an agent. Change `qwen4-35b` to part of your model's name:
+**A local model in LM Studio** can be a full reader or tester, because Codex can run it as an agent. Change `qwen4-35b` to part of your model's name:
 
 ```sh
 id=$(curl -sf ${CODEX_OSS_BASE_URL:-http://localhost:1234/v1}/models | grep -o '[^"]*qwen4-35b[^"]*' | head -1); [ -n "$id" ] && codex exec --oss --local-provider lmstudio -s workspace-write -m "$id" - < ../brief.md > ../report.md &

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure how many known bugs a reviewer finds with the brief in SKILL.md.
 
-  python3 evals/review.py OUT_DIR [--seats luna-xhigh,haiku] [--cases snooze] [--runs 2] [--parallel 6]
+  python3 evals/review.py OUT_DIR [--seats astra-medium,terra-high] [--cases snooze] [--runs 2] [--parallel 6]
 
 The cases are six real T3 Code bugs, collected by Omar Ibrahim for ostack (MIT), downloaded at a fixed commit.
 A bug counts as caught only if a test that the reviewer wrote fails on the buggy code and passes on the real fix.
@@ -22,6 +22,9 @@ COMMIT = "f4fdc38e4091f7ec8f253af03d3c1f989a9734b6"
 SEATS = {
     "luna-xhigh": "codex exec --skip-git-repo-check -s workspace-write -m gpt-6-luna -c model_reasoning_effort=xhigh -",
     "luna-medium": "codex exec --skip-git-repo-check -s workspace-write -m gpt-6-luna -c model_reasoning_effort=medium -",
+    "astra-medium": "codex exec --skip-git-repo-check -s workspace-write -m gpt-6.3-astra -c model_reasoning_effort=medium -",
+    "sol-high": "codex exec --skip-git-repo-check -s workspace-write -m gpt-6.2-sol -c model_reasoning_effort=high -",
+    "terra-high": "codex exec --skip-git-repo-check -s workspace-write -m gpt-6.1-terra -c model_reasoning_effort=high -",
     "haiku": "claude -p --safe-mode --model claude-haiku-5-5 --permission-mode auto",
     "opus": "claude -p --safe-mode --model claude-opus-5-6 --permission-mode auto",
 }
@@ -101,7 +104,7 @@ def review(job):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out", type=Path)
-    ap.add_argument("--seats", default="luna-xhigh,haiku", help=", ".join(SEATS))
+    ap.add_argument("--seats", default="astra-medium,terra-high", help=", ".join(SEATS))
     ap.add_argument("--cases", default="", help="default: all")
     ap.add_argument("--runs", type=int, default=2)
     ap.add_argument("--parallel", type=int, default=6)

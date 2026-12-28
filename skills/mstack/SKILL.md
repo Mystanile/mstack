@@ -1,6 +1,6 @@
 ---
 name: mstack
-description: Take a coding task from start to finish without stopping for questions. A strong model writes the code, a model from another company reviews it, and a cheap model hunts edge cases, in a loop until nothing reproducible is left. Can also test a whole app and work through a list of tasks. Use for "mstack this", bug fixes, features, hackathon builds, open source contributions, "review my diff", "test everything", "do all of these", or "work on this alone".
+description: Take a coding task from start to finish without stopping for questions. A strong model writes the code, a model from another company reviews it, and a cheaper model hunts edge cases, in a loop until nothing reproducible is left. Can also test a whole app and work through a list of tasks. Use for "mstack this", bug fixes, features, hackathon builds, open source contributions, "review my diff", "test everything", "do all of these", or "work on this alone".
 ---
 
 # mstack
@@ -34,7 +34,8 @@ Read `models.md` in this folder once. It says who fills each role and how to sta
 | --- | --- | --- |
 | Builder | strong, usually Opus | Finds the cause, writes the code, owns the result |
 | Reviewer | strong, **another company** | Checks the design, then the change |
-| Tester | cheap or local | Edge cases, slow checks, repetitive runs |
+| Tester | middle | Edge cases, slow checks, using the app |
+| Reader | cheap or local | Reading many files, long logs, repetitive steps |
 
 You are the builder, unless `models.md` names a different one that you can start. Start helpers together, in the background, and keep working while they run. A helper sees only its brief, so give full paths.
 
@@ -54,9 +55,9 @@ Some steps point to a section of `guides.md`, `testkit.md`, or `many.md` in this
 
 Stop when a full review round reproduces nothing and every check passes. If two fixes for one bug fail, the shared assumption is wrong, so test that assumption before a third. After five rounds, stop and report what is still open, with its command.
 
-Every code change gets the reviewer, however small. The tester can be skipped for a change with no logic, such as text or a rename.
+Every code change gets the reviewer, however small. For a change with no logic, such as text or a rename, one review by the tester's model is enough, if it is from another company than the builder.
 
-**Risky change:** logins, permissions, payments, data that people would miss or that must stay private, secrets, a public interface, or anything that cannot be undone. When the loop is done, give the finished change to a fresh chat with the strongest model you have, for one last review with the same brief. This one can be the model that wrote the code. It comes on top of the review by another company, never in its place. Fix and verify what it finds. Then leave the work on its branch and say in the report that it needs the user's approval before it is merged or released. Do not stop earlier for that approval.
+**Risky change:** logins, permissions, payments, data that people would miss or that must stay private, secrets, a public interface, or anything that cannot be undone. When the loop is done, give the finished change to a fresh chat with the strongest model that did not review it yet, for one last review with the same brief. This one can be the model that wrote the code. It comes on top of the review by another company, never in its place. Fix and verify what it finds. Then leave the work on its branch and say in the report that it needs the user's approval before it is merged or released. Do not stop earlier for that approval.
 
 **Long work:** if the work needs more than one round, or can outlast this chat, keep notes ("Notes").
 

@@ -3,7 +3,7 @@
 A skill (an instruction file for coding agents) that lets an agent finish a coding task alone and prove that its fixes work. It runs in Claude Code, Codex and T3 Code.
 
 1. A strong model finds the cause and writes the code.
-2. A model from another company reviews it, and a cheap model hunts edge cases.
+2. A model from another company reviews it, and a cheaper model hunts edge cases.
 3. Whoever finds a bug writes a failing test for it.
 4. The loop repeats until a full round finds nothing that can be reproduced, for at most five rounds.
 
@@ -41,12 +41,16 @@ I gave each model six real bugs from T3 Code, one at a time. A catch counts only
 
 | Reviewer | Run 1 | Run 2 |
 | --- | --- | --- |
-| GPT-6-Luna (xhigh) | 2 of 6 | 2 of 6 |
-| Claude Haiku 5.5 | 2 of 6 | 4 of 6 |
-| Both together | 3 of 6 | 5 of 6 |
+| GPT-6.3-Astra (medium) | 6 of 6 | 6 of 6 |
+| GPT-6.2-Sol (high) | 6 of 6 | 5 of 6 |
+| GPT-6.1-Terra (high) | 5 of 6 | 5 of 6 |
 | Claude Opus 5.6 | 5 of 6 | not run |
+| Claude Haiku 5.5 | 2 of 6 | 4 of 6 |
+| GPT-6-Luna (xhigh) | 2 of 6 | 2 of 6 |
 
-One round misses bugs. That is why the loop repeats, and why a risky change gets a last look from the strongest model. The sample is small, from December 26, 2026. `evals/review.py` runs it again with your own plan or credits.
+So the strongest model reviews, a middle model tests, and the cheapest one only reads. At OpenAI's credit prices, a review cost about 5.7 credits with Astra, 3.4 with Sol and 0.6 with Terra. Sol took three times as long as Astra.
+
+The sample is small, from December 26 and 28, 2026, and a real change is harder to review than one file. That is why the loop repeats, and why a risky change gets a last look from a second strong model. `evals/review.py` runs it again with your own plan or credits.
 
 ## The scripts
 
@@ -74,8 +78,9 @@ mstack picks from the models you have. To choose them yourself, create `~/.confi
 
 ```text
 builder: Claude Opus
-reviewer: Gemini 4 Hydrogen (high), GPT-6-Luna (xhigh)
-tester: GPT-6-Luna (medium), Claude Haiku
+reviewer: GPT-6.3-Astra (medium), Claude Opus
+tester: GPT-6.1-Terra (high), Claude Sonnet
+reader: GPT-6-Luna (medium), Claude Haiku
 ```
 
 If your `CLAUDE.md` or `AGENTS.md` tells the agent to wait for approval, add this line there: `When mstack is active, its rules for when to stop replace the ones here.`
