@@ -28,7 +28,7 @@ The user gives a list of tasks. You run the list, and other agents write the cod
 > Make the smallest change that finishes this one task. Write down anything else that you find, and leave it alone. Commit after each step that works.
 > Do not push, merge, or contact anyone. End with: the commit, the command, what it printed, and what is still open.
 
-**Review.** You do steps 5 and 6 of `SKILL.md` for each branch, with the reviewer and tester that `SKILL.md` asks for. Neither of them wrote it. They check the exact commit, and at least one of them uses the app as a person does. Send what reproduces back to the same builder. Its own report is never the proof. If a new commit changes behavior, repeat the whole review. If it does not, run only the commands again.
+**Review.** You do steps 5 and 6 of `SKILL.md` for each branch, with the reviewer and tester that `SKILL.md` asks for. Neither of them wrote it. They check the exact commit, and at least one of them uses the app as a person does. Send what reproduces back to the same builder. Its own report is never the proof. If a new commit changes behavior or a public interface, repeat the whole review. If it does not, run only the commands again.
 
 **Ready.** A ready task has a clean review, and its checks pass on that exact commit. They also pass with the newest main branch merged in. Then stop at "ready to merge" and go on with the next task.
 
