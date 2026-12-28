@@ -43,7 +43,7 @@ When a change adds, moves, or removes something that a user can do, change the m
 
 Use this before a release or a demo, and for any request to test everything. In a hackathon, "everything" means the journeys of the demo.
 
-1. Make sure that the map is complete: compare it with the routes, menus, and commands. Add what is missing, and commit that. Then make a fresh worktree at the new commit.
+1. Make sure that the map is complete: compare it with the routes, menus, and commands. Add what is missing, and commit that. Then make a fresh worktree at the new commit. If the kit is in `.mstack/testkit/`, there is nothing to commit, so copy that folder into the worktree.
 2. Run the project's own tests, type checks, and lint rules.
 3. Start the real build with `testkit/run start`: the one that users get, not the development server.
 4. Drive every journey as a user does. For more than about ten, give each tester one group of features, and its own copy of the app. Give each tester the map, the kit, and the brief from `SKILL.md`. It saves one piece of evidence for each journey, and that evidence shows the end state. A script that calls the app's inside functions is not a journey.
