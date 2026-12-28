@@ -24,7 +24,7 @@ The user gives a list of tasks. You run the list, and other agents write the cod
 **Build.** Start one builder for each task, in its own worktree, at most three at a time. More than that needs a yes from the user, because each one costs a full round of reviews. The brief:
 
 > Goal: <one sentence>. Prove it with: <command>. Work only in <worktree path> on branch <name>.
-> Read <path to this folder>/SKILL.md, and do steps 1 to 4 only. Do not start other agents. Someone else reviews your work.
+> Read <path to this folder>/SKILL.md, and do steps 1 to 4 only. Do not start other agents. Someone else reviews your work. If step 2 asks for a design check, send me the design and wait for my answer before you build that part.
 > Make the smallest change that finishes this one task. Write down anything else that you find, and leave it alone. Commit after each step that works.
 > Do not push, merge, or contact anyone. End with: the commit, the command, what it printed, and what is still open.
 

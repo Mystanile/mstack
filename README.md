@@ -48,7 +48,7 @@ I gave each model six real bugs from T3 Code, one at a time. A catch counts only
 | Claude Haiku 5.5 | 2 of 6 | 4 of 6 |
 | GPT-6-Luna (xhigh) | 2 of 6 | 2 of 6 |
 
-So the strongest model reviews, a middle model tests, and the cheapest one only reads. At OpenAI's credit prices, a review cost about 5.7 credits with Astra, 3.4 with Sol and 0.6 with Terra. Sol took three times as long as Astra.
+So the strongest model reviews, a middle model tests, and the cheapest one only reads. At OpenAI's credit prices, a review cost about 5.7 credits with Astra, 3.4 with Sol and 0.6 with Terra. Sol took almost three times as long as Astra.
 
 The sample is small, from December 26 and 28, 2026, and a real change is harder to review than one file. That is why the loop repeats, and why a risky change gets a last look from a second strong model. `evals/review.py` runs it again with your own plan or credits.
 

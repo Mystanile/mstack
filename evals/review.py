@@ -11,6 +11,7 @@ import argparse
 import json
 import re
 import shutil
+import statistics
 import subprocess
 import tempfile
 import time
@@ -127,7 +128,7 @@ def main():
             mine = [r for r in rows if r["seat"] == seat and r["run"] == n]
             alarms = sum(v == "false alarm" for r in mine for v in r["findings"].values())
             print(f"{seat} run {n}: caught {sum(r['caught'] for r in mine)} of {len(mine)}, false alarms {alarms}, "
-                  f"median {sorted(r['seconds'] for r in mine)[len(mine) // 2]} s, "
+                  f"median {statistics.median(r['seconds'] for r in mine):g} s, "
                   f"failed runs {sum(r['exit'] != 0 for r in mine)}")
 
 
