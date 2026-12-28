@@ -31,6 +31,7 @@ In Codex, type `$mstack`. The Codex sandbox blocks the outside review unless you
 - **A bug counts only if a command shows it.** Reviewers report many things that are not bugs. mstack drops what it cannot reproduce and lists it in the report.
 - **A test counts only if it fails without the fix.** Agents often write tests that pass either way. `prove_test.py` runs the test with and without the fix, in two temporary copies of the repository.
 - **The reviewer comes from another company.** A model is a poor judge of its own work.
+- **It commits often.** Each step that works is one commit, and each finished feature is one pull request, in repositories that you own. It never makes empty commits, and it does not merge without your approval.
 - **It stops only when it must.** It makes choices that you can undo and lists them at the end. It asks before a force-push, a deploy, deleted data, spent money or a message to other people.
 - **"I tested everything" needs proof.** `check_sweep.py` fails if a feature has no result, or no evidence file of its own from this commit. It cannot see if a screenshot shows the right thing, so the agent must open it.
 - **Cheap models must quote the code.** `check_quotes.py` finds quotes that are not in the files, because a model can invent them.
