@@ -37,7 +37,7 @@ Read `models.md` in this folder once. It says who fills each role and how to sta
 | Tester | middle | Edge cases, slow checks, using the app |
 | Reader | cheap or local | Reading many files, long logs, repetitive steps |
 
-You are the builder, unless `models.md` points to a stronger model that you can start. Start helpers together, in the background, and keep working while they run. A helper sees only its brief, so give full paths.
+You are the builder, unless `models.md` points to a different model that you can start. Start helpers together, in the background, and keep working while they run. A helper sees only its brief, so give full paths.
 
 ## The loop
 
