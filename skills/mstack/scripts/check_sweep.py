@@ -29,8 +29,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-JOURNEY = re.compile(r"^[-*] `([\w.-]+)`")
-RESULT = re.compile(r"^(PASS|FAIL|SKIP) ([\w.-]+) \| (\S.*)$")
+JOURNEY = re.compile(r"^[-*] `([^`|]+)`")
+RESULT = re.compile(r"^(PASS|FAIL|SKIP) ([^|]+?) \| (\S.*)$")
 
 
 class Unusable(Exception):
@@ -105,9 +105,11 @@ def check(journeys, results, folder, since):
         if status == "SKIP":
             problems.append(f"SKIP {name}: {detail}")
             continue
-        evidence = folder / detail
+        evidence = (folder / detail).resolve()
         if status == "FAIL":
             problems.append(f"FAIL {name}: see {evidence}")
+        elif folder.resolve() not in evidence.parents or evidence.suffix == ".md":
+            problems.append(f"NO EVIDENCE {name}: {detail} is not an evidence file in {folder}")
         elif not evidence.is_file() or not evidence.stat().st_size:
             problems.append(f"NO EVIDENCE {name}: {evidence} is missing or empty")
         elif evidence.stat().st_mtime < since:
@@ -136,12 +138,12 @@ def main():
         head = git("rev-parse", "HEAD")
         if git("rev-parse", "--verify", f"{commit}^{{commit}}") != head:
             raise Unusable(f"the results are for {commit}, but this is {head[:7]}. Test again.")
-        if changed := git("status", "--porcelain", "--untracked-files=no"):
-            raise Unusable(f"there are changes that no commit has:\n{changed}")
+        if changed := git("status", "--porcelain", "--", ":/", ":(top,exclude).mstack"):
+            raise Unusable(f"these files changed or are untracked, so the commit is not what you tested:\n{changed}")
         since = int(git("show", "-s", "--format=%ct", "HEAD"))
         problems = check(journeys, results, args.results.parent, since)
-    except Unusable as error:
-        print(f"CANNOT TELL: {error}")
+    except Exception as error:  # a crash must never exit 1, because 1 is an answer
+        print(f"CANNOT TELL: {error or type(error).__name__}")
         return 2
 
     for problem in problems:

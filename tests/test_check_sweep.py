@@ -57,15 +57,35 @@ class CheckSweep(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("all 2 journeys", out)
 
+    def test_names_with_spaces_and_no_gitignore(self):
+        self.git("rm", "-q", ".gitignore")
+        self.write("testkit/features/cart.md", "- `add an item`: Add it.\n")
+        self.git("add", "testkit")
+        self.git("commit", "-qm", "x")
+        self.write(".mstack/sweep/add.txt", "added again")
+        code, out = self.run_check("PASS add an item | add.txt")
+        self.assertEqual(code, 0, out)
+
+    def test_a_crash_is_not_an_answer(self):
+        self.write(".mstack/sweep/add.txt", "added").chmod(0)
+        if os.access(self.repo / ".mstack/sweep/add.txt", os.R_OK):
+            self.skipTest("this user can read everything")
+        code, out = self.run_check("PASS cart-add | add.txt", "PASS cart-remove | remove.txt")
+        self.assertEqual(code, 2, out)
+
     def test_each_reason_that_it_is_not_ready(self):
         self.write(".mstack/sweep/empty.txt", "")
         self.write(".mstack/sweep/copy.txt", "added")
+        self.write(".mstack/outside.txt", "outside")
         os.utime(self.write(".mstack/sweep/old.txt", "old"), (1, 1))
         for line, reason in {
             "# nothing": "MISSING cart-remove",
             "FAIL cart-remove | remove.txt": "FAIL cart-remove",
             "SKIP cart-remove | needs a phone": "SKIP cart-remove: needs a phone",
             "PASS cart-remove | gone.txt": "NO EVIDENCE cart-remove",
+            "PASS cart-remove | ../../testkit/features/cart.md": "NO EVIDENCE cart-remove",
+            "PASS cart-remove | ../outside.txt": "NO EVIDENCE cart-remove",
+            "PASS cart-remove | results.md": "NO EVIDENCE cart-remove",
             "PASS cart-remove | empty.txt": "NO EVIDENCE cart-remove",
             "PASS cart-remove | copy.txt": "SAME EVIDENCE cart-remove",
             "PASS cart-remove | old.txt": "OLD EVIDENCE cart-remove",
@@ -83,8 +103,11 @@ class CheckSweep(unittest.TestCase):
         self.assertIn("second commit", self.run_check(*both, "commit abc")[1])
         self.assertIn("does not name the commit", self.run_raw(both[0])[1])
         self.assertEqual(self.run_check(*both, commit="0000000")[0], 2)
+        extra = self.write("override.py", "x = 1\n")
+        self.assertIn("override.py", self.run_check(*both)[1])
+        extra.unlink()
         self.write("testkit/features/cart.md", MAP + "\n")
-        self.assertIn("no commit has", self.run_check(*both)[1])
+        self.assertIn("not what you tested", self.run_check(*both)[1])
         old = self.git("rev-parse", "HEAD")
         self.commit()
         self.assertIn("Test again", self.run_check(*both, commit=old)[1])

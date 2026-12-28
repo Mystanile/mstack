@@ -103,8 +103,8 @@ def main():
         root = Path(args.repo).resolve(strict=True)
         wanted = [tidy(p) for p in Path(args.files).read_text().splitlines() if p.strip()] if args.files else []
         return check(root, [Path(p).read_text(errors="replace") for p in args.reports], wanted)
-    except OSError as e:
-        print(f"CANNOT READ: {e}", file=sys.stderr)
+    except Exception as e:  # a crash must never exit 1, because 1 is an answer
+        print(f"CANNOT READ: {e or type(e).__name__}", file=sys.stderr)
         return 2
 
 

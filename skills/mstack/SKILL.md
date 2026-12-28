@@ -47,7 +47,7 @@ Some steps point to a section of `guides.md`, `testkit.md`, or `many.md` in this
 3. **Build** the smallest change that fixes the cause. Commit on a branch. If the user has uncommitted changes, leave them alone and work in a new worktree.
 4. **Prove it.** Run the check on the real thing. If the change shows on a screen, in a terminal, or on a device, use it as a person does ("See it"). If the project has a `testkit/` folder, use that to start and drive the app, and keep its feature map true. If it has none and the user will come back to this app, make one ("Test kit" in `testkit.md`). For each bug fix, write a test, then run it with the fix taken out:
    `python3 <this folder>/scripts/prove_test.py -- <test command>`
-   Exit 0 is proof, if the failure it prints is the bug. Exit 1 means the test passes without the fix: the test is wrong, and maybe the fix, so go back to step 1. Exit 2 means the setup is wrong. If the test shares a file with the fix, take the fix out by hand in a scratch worktree instead. For new logic, check that the tests notice when it breaks ("Test the tests"). If it has a rule that must hold for every input, try thousands of inputs ("Random input" in `testkit.md`).
+   Exit 0 is proof, if the failure it prints is the bug. Exit 1 means the test passes without the fix: the test is wrong, and maybe the fix, so go back to step 1. Exit 2 means the setup is wrong. If the test shares a file with the fix, take the fix out by hand in a scratch worktree instead. Do the same if only a person at the screen can see the bug and the project has no browser tests: run the steps with and without the fix, and keep both screenshots as the proof. For new logic, check that the tests notice when it breaks ("Test the tests"). If it has a rule that must hold for every input, try thousands of inputs ("Random input" in `testkit.md`).
 5. **Review.** Start the reviewer and the tester at the same time, each in its own git worktree at your commit. If the change is risky, add the last look described below.
 6. **Verify.** Whoever finds a bug also writes the failing test for it. Run each test once yourself, on your commit. If it fails as the report says, keep it as the regression test. Drop the finding if it does not fail, or if it breaks no stated rule and no real user would hit it. Decide this yourself: fix it or drop it, note why you dropped it, and never leave the choice to the user.
 7. **Repeat from step 1** with every bug that reproduced. The next review covers the whole change again. Its brief lists the findings you already dropped, with the reasons.
@@ -56,7 +56,7 @@ Stop when a full review round reproduces nothing and every check passes. If two 
 
 Every code change gets the reviewer, however small. The tester can be skipped for a change with no logic, such as text or a rename.
 
-**Risky change:** logins, permissions, payments, stored data, secrets, a public interface, or anything that cannot be undone. When the loop is done, give the finished change to a fresh chat with the strongest model you have, for one last review with the same brief. This one can be the model that wrote the code. It comes on top of the review by another company, never in its place. Fix and verify what it finds. Then leave the work on its branch and say in the report that it needs the user's approval before it is merged or released. Do not stop earlier for that approval.
+**Risky change:** logins, permissions, payments, data that people would miss or that must stay private, secrets, a public interface, or anything that cannot be undone. When the loop is done, give the finished change to a fresh chat with the strongest model you have, for one last review with the same brief. This one can be the model that wrote the code. It comes on top of the review by another company, never in its place. Fix and verify what it finds. Then leave the work on its branch and say in the report that it needs the user's approval before it is merged or released. Do not stop earlier for that approval.
 
 **Long work:** if the work needs more than one round, or can outlast this chat, keep notes ("Notes").
 
@@ -71,7 +71,7 @@ Every code change gets the reviewer, however small. The tester can be skipped fo
 
 Add one line for the tester: `Focus on edge cases: empty, huge, repeated, out of order, interrupted, and wrong-type input.`
 
-If the reviewer cannot run or runs out of quota, keep the failing tests it already wrote, and try the next one in `models.md`. If no other company's model works, use a different model from the same company and say so in the report. Never count your own review.
+If the reviewer cannot run or runs out of quota, keep the failing tests it already wrote, and try the next one in `models.md`. If no other company's model works, use a different model from the same company and say so in the report. If you cannot start any helper, do one careful round as the tester yourself, then stop. Say first in the report that nobody else reviewed it, because your own review never counts.
 
 ## What kind of work
 

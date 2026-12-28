@@ -239,9 +239,10 @@ class ProveTest(unittest.TestCase):
             (self.repo / "sub").symlink_to(outside)
             self.commit()
             (self.repo / "sub").unlink()
-            self.write("sub/test_a.py", "from add import add\nassert add(2, 2) == 4\n")
+            self.write("sub/test_a.py", "import sys; sys.path.insert(0, '.')\nfrom add import add\nassert add(2, 2) == 4\n")
             self.fix()
-            self.prove(cmd=[sys.executable, "sub/test_a.py"])
+            code, out = self.prove(cmd=[sys.executable, "sub/test_a.py"])
+            self.assertEqual(code, 0, out)
             self.assertEqual((Path(outside) / "test_a.py").read_text(), "mine")
             self.assertEqual(len(os.listdir(outside)), 1)
 
@@ -268,7 +269,8 @@ class ProveTest(unittest.TestCase):
             self.git("update-index", "--assume-unchanged", "one", "dir/two")
             self.fix()
             self.write("test_add.py", GOOD)
-            self.prove("--copy", "one", "--copy", "dir")
+            code, out = self.prove("--copy", "one", "--copy", "dir")
+            self.assertEqual(code, 0, out)
             self.assertEqual((Path(outside) / "f").read_text(), "mine")
 
     def test_copy_must_not_bring_the_fix_back(self):
