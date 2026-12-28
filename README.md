@@ -19,12 +19,20 @@ Then ask for it by name:
 
 In Codex, type `$mstack`. The Codex sandbox blocks the outside review unless you approve those commands.
 
+## Bigger jobs
+
+- **"Test everything before the demo."** Agents start the real app, use every feature, and save proof for each one. The first time, mstack adds a `testkit/` folder to your project: a script that starts and stops the app, and a list of its features. The next agent uses it again.
+- **"Do all of these", with a list.** Each task gets its own agent, branch and review. It stops at "ready to merge", unless you allow merging for that list.
+- **"Set up this new project."** Folders, strict types and lint rules that stop common agent mistakes.
+- **"Keep a list of bad patterns" or "handle new bug reports."** These can run on a schedule, only if you ask. They use your plan while you are away. Strangers write bug reports, so read "Bug reports" in `skills/mstack/many.md` before you connect a public repository.
+
 ## Design decisions
 
 - **A bug counts only if a command shows it.** Reviewers report many things that are not bugs. mstack drops what it cannot reproduce and lists it in the report.
 - **A test counts only if it fails without the fix.** Agents often write tests that pass either way. `prove_test.py` runs the test with and without the fix, in two temporary copies of the repository.
 - **The reviewer comes from another company.** A model is a poor judge of its own work.
 - **It stops only when it must.** It makes choices that you can undo and lists them at the end. It asks before a force-push, a deploy, deleted data, spent money or a message to other people.
+- **"I tested everything" needs proof.** `check_sweep.py` fails if a feature has no result, or no evidence file of its own from this commit. It cannot see if a screenshot shows the right thing, so the agent must open it.
 - **Cheap models must quote the code.** `check_quotes.py` finds quotes that are not in the files, because a model can invent them.
 
 ## Does the review work?
@@ -53,6 +61,9 @@ python3 skills/mstack/scripts/find_gaps.py src/price.py -- python3 -m unittest t
 
 # Are the quotes in a report real?
 python3 skills/mstack/scripts/check_quotes.py report.md
+
+# Did the full test cover every feature, on this commit?
+python3 skills/mstack/scripts/check_sweep.py .mstack/sweep/results.md
 ```
 
 `find_gaps.py` breaks the code on purpose and runs it. Do not use it on code that deletes files or reaches a live service, unless your tests use fakes for those parts.
@@ -81,4 +92,4 @@ python3 -m unittest discover -s tests
 
 ## Credits
 
-The method comes from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by [Lauren Tan](https://github.com/poteto), and so does the idea for `in-your-own-words`. The split between strong and cheap models, the test cases and the ideas behind the three scripts come from [ostack](https://github.com/omaribrahim6/ostack) by [Omar Ibrahim](https://github.com/omaribrahim6). Both are MIT licensed. The text and code here are new.
+The method comes from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by [Lauren Tan](https://github.com/poteto), and so do the ideas for `in-your-own-words`, the test kit, the queue and the scheduled runs. Some of those come from her [talks](https://www.youtube.com/watch?v=O_zcc6Xl12g). The split between strong and cheap models, the test cases and the ideas behind the first three scripts come from [ostack](https://github.com/omaribrahim6/ostack) by [Omar Ibrahim](https://github.com/omaribrahim6). Both are MIT licensed. The text and code here are new.

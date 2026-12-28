@@ -1,6 +1,6 @@
 ---
 name: mstack
-description: Take a coding task from start to finish without stopping for questions. A strong model writes the code, a model from another company reviews it, and a cheap model hunts edge cases, in a loop until nothing reproducible is left. Use for "mstack this", bug fixes, features, hackathon builds, open source contributions, "review my diff", or "work on this alone".
+description: Take a coding task from start to finish without stopping for questions. A strong model writes the code, a model from another company reviews it, and a cheap model hunts edge cases, in a loop until nothing reproducible is left. Can also test a whole app and work through a list of tasks. Use for "mstack this", bug fixes, features, hackathon builds, open source contributions, "review my diff", "test everything", "do all of these", or "work on this alone".
 ---
 
 # mstack
@@ -40,14 +40,14 @@ You are the builder, unless `models.md` names a different one that you can start
 
 ## The loop
 
-Some steps point to a section of `guides.md` in this folder. Read only that section, and only when you need it.
+Some steps point to a section of `guides.md`, `testkit.md`, or `many.md` in this folder. Read only that section, and only when you need it.
 
 1. **Investigate.** If `.mstack/notes.md` exists for this goal, go on from there. Say the goal in one sentence, and the command that will prove it. For a bug, run something that shows the bug before you edit, then rule out causes by running things until one is left.
 2. **Check the design**, only if the change adds a dependency, a public interface, stored data, or a new structure. Send the reviewer the goal and your design in ten lines or fewer. Start on the parts that do not depend on the answer.
 3. **Build** the smallest change that fixes the cause. Commit on a branch. If the user has uncommitted changes, leave them alone and work in a new worktree.
-4. **Prove it.** Run the check on the real thing. If the change shows on a screen, in a terminal, or on a device, use it as a person does ("See it"). For each bug fix, write a test, then run it with the fix taken out:
+4. **Prove it.** Run the check on the real thing. If the change shows on a screen, in a terminal, or on a device, use it as a person does ("See it"). If the project has a `testkit/` folder, use that to start and drive the app, and keep its feature map true. If it has none and the user will come back to this app, make one ("Test kit" in `testkit.md`). For each bug fix, write a test, then run it with the fix taken out:
    `python3 <this folder>/scripts/prove_test.py -- <test command>`
-   Exit 0 is proof, if the failure it prints is the bug. Exit 1 means the test passes without the fix: the test is wrong, and maybe the fix, so go back to step 1. Exit 2 means the setup is wrong. If the test shares a file with the fix, take the fix out by hand in a scratch worktree instead. For new logic, check that the tests notice when it breaks ("Test the tests").
+   Exit 0 is proof, if the failure it prints is the bug. Exit 1 means the test passes without the fix: the test is wrong, and maybe the fix, so go back to step 1. Exit 2 means the setup is wrong. If the test shares a file with the fix, take the fix out by hand in a scratch worktree instead. For new logic, check that the tests notice when it breaks ("Test the tests"). If it has a rule that must hold for every input, try thousands of inputs ("Random input" in `testkit.md`).
 5. **Review.** Start the reviewer and the tester at the same time, each in its own git worktree at your commit. If the change is risky, add the last look described below.
 6. **Verify.** Whoever finds a bug also writes the failing test for it. Run each test once yourself, on your commit. If it fails as the report says, keep it as the regression test. Drop the finding if it does not fail, or if it breaks no stated rule and no real user would hit it. Decide this yourself: fix it or drop it, note why you dropped it, and never leave the choice to the user.
 7. **Repeat from step 1** with every bug that reproduced. The next review covers the whole change again. Its brief lists the findings you already dropped, with the reasons.
@@ -77,6 +77,10 @@ If the reviewer cannot run or runs out of quota, keep the failing tests it alrea
 
 - **Hackathon.** A working demo comes first. One review round at the end of each feature, on the demo path only. If a part takes too long, fake it, label the fake in the code and the README, and move on.
 - **Project.** The full loop.
+- **Test everything**, or a release or demo is next. Use every feature, on the real build ("Full test" in `testkit.md`).
+- **A list of tasks.** One builder and one branch for each ("Queue" in `many.md`).
+- **New project.** Set up the checks that stop mistakes before you write features ("Guard rails" in `many.md`).
+- **Look for bad patterns, or handle bug reports as they come in.** "Problem list" and "Bug reports" in `many.md`. Set up a schedule only if the user asks.
 - **Refactor.** The behavior must stay the same, so record it in tests first ("Refactor").
 - **Too slow.** Measure before and after ("Speed").
 - **Question or audit.** Change nothing. Let a cheap model read, and check its quotes ("Read a lot").
