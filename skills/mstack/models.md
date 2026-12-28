@@ -10,9 +10,9 @@ reader: GPT-6-Luna (medium), Claude Haiku
 local: ollama run qwen3
 ```
 
-The word in brackets is the reasoning effort. If there is none, use medium. For the reviewer, skip every model from the builder's company while another one works. The tester can be from any company, but it is never the same model as the reviewer.
+The word in brackets is the reasoning effort. If there is none, use medium. For the reviewer, skip every model from the builder's company while another one works. The tester can be from any company, but it is never the same model as the reviewer. If that leaves no tester that works, use the reader's model.
 
-If the file is missing, pick from what this machine has. Do not ask:
+If the file is missing or leaves out a role, pick from what this machine has. Do not ask:
 
 - **Builder:** the strongest coding model, usually the newest Opus. If the user runs this chat on another company's strongest model, that one builds.
 - **Reviewer:** the strongest model from a company other than the builder's, at medium effort. Do not save here: a weak reviewer misses most bugs.
@@ -37,7 +37,7 @@ codex exec -s workspace-write -m <model> -c model_reasoning_effort=<effort> - < 
 # Anthropic
 claude -p --model <model> --effort <effort> --permission-mode auto < ../brief.md > ../report.md &
 # Google
-agy --sandbox --mode auto --model <model> -p "$(cat ../brief.md)" > ../report.md &
+agy --sandbox --mode auto --model <model> --effort <effort> -p "$(cat ../brief.md)" > ../report.md &
 ```
 
 When you have read the report and copied the failing tests that you keep, run `git worktree remove --force "$job/copy"`.

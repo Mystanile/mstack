@@ -37,7 +37,7 @@ Read `models.md` in this folder once. It says who fills each role and how to sta
 | Tester | middle | Edge cases, slow checks, using the app |
 | Reader | cheap or local | Reading many files, long logs, repetitive steps |
 
-You are the builder, unless `models.md` names a different one that you can start. Start helpers together, in the background, and keep working while they run. A helper sees only its brief, so give full paths.
+You are the builder, unless `models.md` points to a stronger model that you can start. Start helpers together, in the background, and keep working while they run. A helper sees only its brief, so give full paths.
 
 ## The loop
 
@@ -57,7 +57,7 @@ Stop when a full review round reproduces nothing and every check passes. If two 
 
 Every change with logic gets both, however small. A change with no logic, such as text or a rename, gets one review: by the tester's model if its company is not the builder's, else by the reviewer.
 
-**Risky change:** logins, permissions, payments, data that people would miss or that must stay private, secrets, a public interface, or anything that cannot be undone. When the loop is done, give the finished change to a fresh chat with the first builder or reviewer model in `models.md` that did not review it yet, for one last review with the same brief. This one can be the model that wrote the code. It comes on top of the review by another company, never in its place. Fix and verify what it finds. Then leave the work on its branch and say in the report that it needs the user's approval before it is merged or released. Do not stop earlier for that approval.
+**Risky change:** logins, permissions, payments, data that people would miss or that must stay private, secrets, a public interface, or anything that cannot be undone. When the loop is done, give the finished change to a fresh chat with the builder's model, for one last review with the same brief. It comes on top of the reviewer's rounds, never in their place. Fix and verify what it finds. Then leave the work on its branch and say in the report that it needs the user's approval before it is merged or released. Do not stop earlier for that approval.
 
 **Long work:** if the work needs more than one round, or can outlast this chat, keep notes ("Notes").
 
