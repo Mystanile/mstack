@@ -45,7 +45,7 @@ Some steps point to a section of `guides.md`, `testkit.md`, or `many.md` in this
 
 1. **Investigate.** If `.mstack/notes.md` exists for this goal, go on from there. Say the goal in one sentence, and the command that will prove it. For a bug, run something that shows the bug before you edit, then rule out causes by running things until one is left.
 2. **Check the design**, only if the change adds a dependency, a public interface, stored data, or a new structure. Send the reviewer the goal and your design in ten lines or fewer. Start on the parts that do not depend on the answer.
-3. **Build** the smallest change that fixes the cause. Commit on a branch. If the user has uncommitted changes, leave them alone and work in a new worktree.
+3. **Build** the smallest change that fixes the cause. Commit on a branch, after each step that works ("Commits and pull requests" below). If the user has uncommitted changes, leave them alone and work in a new worktree.
 4. **Prove it.** Run the check on the real thing. If the change shows on a screen, in a terminal, or on a device, use it as a person does ("See it"). If the project has a `testkit/` folder, use that to start and drive the app, and keep its feature map true. If it has none and the user will come back to this app, make one ("Test kit" in `testkit.md`). For each bug fix, write a test, then run it with the fix taken out:
    `python3 <this folder>/scripts/prove_test.py -- <test command>`
    Exit 0 is proof, if the failure it prints is the bug. Exit 1 means the test passes without the fix: the test is wrong, and maybe the fix, so go back to step 1. Exit 2 means the setup is wrong. If the test shares a file with the fix, take the fix out by hand in a scratch worktree instead. Do the same if only a person at the screen can see the bug and the project has no browser tests: run the steps with and without the fix, and keep both screenshots as the proof. For new logic, check that the tests notice when it breaks ("Test the tests"). If it has a rule that must hold for every input, try thousands of inputs ("Random input" in `testkit.md`).
@@ -87,6 +87,16 @@ If the reviewer cannot run or runs out of quota, keep the failing tests it alrea
 - **Question or audit.** Change nothing. Let a cheap model read, and check its quotes ("Read a lot").
 - **Open source.** Read the contributing guide and its rules on AI first. Match the code around you, change nothing extra, and run the project's own checks. Prepare the branch and the pull request text. Open it only if the user asked for that. If the user asks you to look after it, use "Pull request".
 - **Review only.** Steps 5 and 6. Do not edit or commit. For uncommitted work, use the snapshot in `models.md`.
+
+## Commits and pull requests
+
+The user's work must be visible, so commit often and open pull requests without being asked. This covers repositories that the user owns.
+
+- **One commit for each step that works and makes sense alone:** a fix with its test, a refactor, a new check, a docs change. Do not save a day of work for one large commit.
+- **One pull request for each finished feature or fix.** When the loop is done, push the branch, open the pull request, and put the proof in it. Start the next task on a new branch.
+- **Follow the project's own rules first.** If they say to ask before a push, or if a push to that branch deploys, ask. Opening a pull request is not approval to merge it. Risky changes still wait for the user.
+- **Only real work counts.** No empty commits, no changes made only for the number, no false dates, and no commit that breaks the checks.
+- **GitHub counts a commit only when it is on the default branch.** If finished work waits on another branch, say so in the report, with the number of commits. When you may merge, use a merge commit, because a squash turns all of them into one.
 
 ## Report
 
