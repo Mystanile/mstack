@@ -10,7 +10,7 @@ reader: GPT-6-Luna (medium), Claude Haiku
 local: ollama run qwen3
 ```
 
-The word in brackets is the reasoning effort. For the reviewer, skip every model from the builder's company while another one works.
+The word in brackets is the reasoning effort. If there is none, use medium. For the reviewer, skip every model from the builder's company while another one works. The tester can be from any company, but it is never the same model as the reviewer.
 
 If the file is missing, pick from what this machine has. Do not ask:
 
